@@ -154,6 +154,23 @@ namespace MajdataViewX.Managers
         }
 
 
+        /// <summary>
+        /// 单个 timing 的 note 数超过该值后，<see cref="LoadTiming"/> 的临时数组改用复用缓冲区：
+        /// Unity 主线程栈只有 1MB，两个 int[NotesCount] 直接 stackalloc 会在 ~15 万 note/timing 时
+        /// StackOverflow（.NET 捕获不了，player 里直接进程消失）。Load 是主线程同步串行的，复用字段安全。
+        /// </summary>
+        private const int LOAD_TIMING_STACKALLOC_LIMIT = 1024;
+
+        private int[] _startPositionsBuffer = Array.Empty<int>();
+        private int[] _loadedStarIndexBuffer = Array.Empty<int>();
+
+        private static int[] EnsureBuffer(ref int[] buffer, int capacity)
+        {
+            if (buffer.Length < capacity)
+                buffer = new int[capacity];
+            return buffer;
+        }
+
         /// <remarks>
         /// 本来isEach在isMine时应该被忽略，但实际上
         /// isEach对判定并无影响，主要取其skin的区别，
@@ -165,10 +182,18 @@ namespace MajdataViewX.Managers
             var touchStartIdx = touches.Length;
             var touchHoldStartIdx = touchHolds.Length;
 
-            var startPositions = stackalloc int[(int)timing.NotesCount];
+            // fumen 把极多 note 塞进同一个 timing 时这里是栈溢出点，超过阈值就走堆上的复用缓冲区
+            var noteCapacity = checked((int)timing.NotesCount);
+            var useStack = noteCapacity <= LOAD_TIMING_STACKALLOC_LIMIT;
+            Span<int> startPositions = useStack
+                ? stackalloc int[noteCapacity]
+                : EnsureBuffer(ref _startPositionsBuffer, noteCapacity);
+            Span<int> loadedStarIndex = useStack
+                ? stackalloc int[noteCapacity]
+                : EnsureBuffer(ref _loadedStarIndexBuffer, noteCapacity);
+
             var nonMineCount = 0;
 
-            var loadedStarIndex = stackalloc int[(int)timing.NotesCount];
             var loadedStarCount = 0;
             var loadedSlideCount = stackalloc int[8];
             var loadedSlideLength = stackalloc float[8];

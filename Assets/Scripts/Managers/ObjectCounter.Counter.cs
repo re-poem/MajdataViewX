@@ -167,9 +167,10 @@ namespace MajdataViewX.Managers
                 }
             }
             NoteSum = TapSum + HoldSum + TouchSum + BreakSum + SlideSum;
-            TotalNoteBaseScore = (TapSum + TouchSum) * 500 + HoldSum * 1000 + SlideSum * 1500 + BreakSum * 2500;
-            TotalNoteExtraScore = BreakSum * 100;
-            totalDXScore = NoteSum * 3;
+            // 长谱面 note 数以万计时 (TapSum + TouchSum) * 500 会先按 int 溢出，这里强制按 long 算
+            TotalNoteBaseScore = (TapSum + TouchSum) * 500L + HoldSum * 1000L + SlideSum * 1500L + BreakSum * 2500L;
+            TotalNoteExtraScore = BreakSum * 100L;
+            totalDXScore = NoteSum * 3L;
         }
 
         public void CountIgnoreNoteCountAsync(SimaiChart data, double ignore)
