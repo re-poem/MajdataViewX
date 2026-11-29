@@ -30,6 +30,23 @@ namespace MajdataViewX.Notes
         public static NoteSettings Settings =>
             NoteSettingsSS.Data;
 
+        /// <summary>
+        /// 默认渲染参数。收到 Options 之前 TapSpeed / TouchSpeed 不能是 0
+        /// 不然 SeeOnlyUpdate 会尝试在前几帧绘制所有 note
+        /// </summary>
+        static NoteHelper()
+        {
+            NoteSettingsSS.Data = new()
+            {
+                AutoPlayMode = AutoPlayMode.Enable,
+                TapSpeed = (float)(107.25 / (71.4184491 * Mathf.Pow(7.5f + 0.9975f, -0.985558604f))),
+                TouchSpeed = 7.5f,
+                LegacySlideLayer = false,
+                SmoothSlideAnime = false,
+                MineAutoSlide = true,
+            };
+        }
+
         public static bool IsSimulated => Settings.AutoPlayMode is
             AutoPlayMode.DJAutoSensor or AutoPlayMode.DJAutoButton or AutoPlayMode.Disable;
 
