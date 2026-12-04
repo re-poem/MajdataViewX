@@ -298,8 +298,8 @@ namespace MajdataViewX.Managers
             if (pos is < 0 or > EFFECT_COUNT) return;
             else if (pos < BUTTON_COUNT) worldPos = MajPos.GetBtnPos(pos);
             else worldPos = MajPos.GetAreaPos((SensorType)(pos - 8));
-            _fireworkEffect.transform.position = new float3(worldPos, 0);
             _fireworkAnimator.SetTrigger(FireHash);
+            _fireworkEffect.transform.position = new float3(worldPos, 0);
         }
 
         public void ResetState()
