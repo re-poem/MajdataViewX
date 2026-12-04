@@ -17,8 +17,6 @@ namespace MajdataViewX.Base
             ref __DataSS.Data.TimeData;
         public static ref InputDataB InputData =>
             ref __DataSS.Data.InputData;
-        public static ref MultTouchHandler MultTouchHandler =>
-            ref __DataSS.Data.MultTouchHandler;
 
 
         public static ref Random GlobalRandom =>
@@ -29,7 +27,6 @@ namespace MajdataViewX.Base
     {
         public TimeDataB TimeData;
         public InputDataB InputData;
-        public MultTouchHandler MultTouchHandler;
         public Random GlobalRandom;
     }
 }

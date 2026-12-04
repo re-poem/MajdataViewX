@@ -68,12 +68,10 @@ namespace MajdataViewX.Managers
             {
                 TimeData = new(),
                 InputData = new(),
-                MultTouchHandler = new(),
                 GlobalRandom = new((uint)"MajdataX".GetHashCode()),
             };
             //MajBurst.TimeData.Init();
             MajBurst.InputData.Init();
-            MajBurst.MultTouchHandler.Init();
 
             _ = new InputManager();
 
@@ -246,7 +244,6 @@ namespace MajdataViewX.Managers
                 _noteManager.ResetState(); //reset DJAuto hands (PlayUpdateJob is still running when IsStart==false)
                 _noteManager.ResetLoadedNote(ignoreOffset);
                 _noteManager.ResetLoadedPlay(ignoreOffset);
-                MajBurst.MultTouchHandler.ResetMultTouchState();
 
                 switch (playmode)
                 {

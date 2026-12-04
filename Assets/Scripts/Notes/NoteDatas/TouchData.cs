@@ -15,6 +15,8 @@ namespace MajdataViewX.Notes.NoteDatas
         public float hspeed;
         public readonly float speed => NoteHelper.Settings.TouchSpeed * hspeed;
         public int sensorOrderIndex;
+        
+        public int aboveIndex;
 
         public bool isHanabi;
         public bool isEach;
@@ -25,7 +27,7 @@ namespace MajdataViewX.Notes.NoteDatas
 
         public bool isFolded;
 
-        public bool isAppeared;
+        public bool isAppearing;
         public bool isEnd;
         public float2 centerPos;
 
@@ -87,7 +89,7 @@ namespace MajdataViewX.Notes.NoteDatas
 
         public void Reset()
         {
-            isAppeared = default;
+            isAppearing = default;
             isEnd = default;
 
             fanAlpha = default;

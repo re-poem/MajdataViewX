@@ -14,6 +14,7 @@ using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using Unity.Mathematics;
 using static MajdataViewX.Base.MajBurst;
+using static MajdataViewX.Managers.SkinManager;
 
 namespace MajdataViewX.Notes.Updaters
 {
@@ -157,10 +158,51 @@ namespace MajdataViewX.Notes.Updaters
                 return;
             }
 
-            if (!touch.isAppeared)
+            touch.isAppearing = true;
+            
+            var centerPos = touch.centerPos;
+
+            var above1 = touch.aboveIndex;
+            if (above1 >= 0 && touches[above1].isAppearing)
             {
-                touch.isAppeared = true;
-                MajBurst.MultTouchHandler.RegisterActive(touch.sensor);
+                var above2 = touches[above1].aboveIndex;
+                if (above2 >= 0 && touches[above2].isAppearing)
+                {
+                    var above3 = touches[above2].aboveIndex;
+                    if (above3 >= 0 && touches[above3].isAppearing)
+                    {
+                    }
+                    else
+                    {
+                        var borderIdx = Interlocked.Increment(ref *TouchesWriteCountPtr) - 1;
+                        touchesRender[borderIdx] = new SimpleRenderData
+                        {
+                            pos = centerPos,
+                            angRad = 0,
+                            scale = new float2(1, 1),
+                            spriteId = GetSpriteId(touch, true),
+                            color = new float4(1, 1, 1, touch.fanAlpha),
+                            brightness = 1f,
+                            sort = sortTime << 2,
+                            foldedCount = foldedCount,
+                        };
+                    }
+                }
+                else
+                {
+                    var borderIdx = Interlocked.Increment(ref *TouchesWriteCountPtr) - 1;
+                    touchesRender[borderIdx] = new SimpleRenderData
+                    {
+                        pos = centerPos,
+                        angRad = 0,
+                        scale = new float2(1, 1),
+                        spriteId = GetSpriteId(touch, false),
+                        color = new float4(1, 1, 1, touch.fanAlpha),
+                        brightness = 1f,
+                        sort = sortTime << 2,
+                        foldedCount = foldedCount,
+                    };
+                }
             }
 
             if (-timing < touch.wholeDuration && -timing >= touch.moveDuration)
@@ -172,9 +214,7 @@ namespace MajdataViewX.Notes.Updaters
             {
                 touch.fanAlpha = 1f;
             }
-
-            var centerPos = touch.centerPos;
-
+            
             var fanPositions = stackalloc float2[4]
             {
                 centerPos + new float2(0.226f + fanDist, 0),
@@ -227,21 +267,31 @@ namespace MajdataViewX.Notes.Updaters
                 };
             }
 
-            if (-timing < touch.wholeDuration &&
-                MajBurst.MultTouchHandler.CanShowBorder(touch.sensor, out var sprite))
+            
+            
+            
+            static NoteSp GetSpriteId(in TouchData touch, bool isThree)
             {
-                var borderIdx = Interlocked.Increment(ref *TouchesWriteCountPtr) - 1;
-                touchesRender[borderIdx] = new SimpleRenderData
+                if (touch.isMine)
                 {
-                    pos = centerPos,
-                    angRad = 0,
-                    scale = new float2(1, 1),
-                    spriteId = sprite,
-                    color = new float4(1, 1, 1, touch.fanAlpha),
-                    brightness = 1f,
-                    sort = sortTime << 2,
-                    foldedCount = foldedCount,
-                };
+                    if (touch.isBreak)
+                    {
+                        return !isThree ? NoteSp.TOUCH_BORDER_BREAK_MINE_0 : NoteSp.TOUCH_BORDER_BREAK_MINE_1;
+                    }
+                    else
+                    {
+                        return !isThree ? NoteSp.TOUCH_BORDER_MINE_0 : NoteSp.TOUCH_BORDER_MINE_1;
+                    }
+                }
+                if (touch.isBreak)
+                {
+                    return !isThree ? NoteSp.TOUCH_BORDER_BREAK_0 : NoteSp.TOUCH_BORDER_BREAK_1;
+                }
+                if (touch.isEach)
+                {
+                    return !isThree ? NoteSp.TOUCH_BORDER_EACH_0 : NoteSp.TOUCH_BORDER_EACH_1;
+                }
+                return !isThree ? NoteSp.TOUCH_BORDER_0 : NoteSp.TOUCH_BORDER_1;
             }
         }
 
@@ -383,12 +433,7 @@ namespace MajdataViewX.Notes.Updaters
             );
 
             InputData.NextTouch(touch.sensor);
-            MajBurst.MultTouchHandler.Unregister(touch.sensor);
-            if (touch.isAppeared)
-            {
-                touch.isAppeared = false;
-                MajBurst.MultTouchHandler.UnregisterActive(touch.sensor);
-            }
+            touch.isAppearing = false;
 
             if (touch.groupId != -1 && touch.judgeGrade != JudgeGrade.Miss)
             {

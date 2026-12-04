@@ -35,7 +35,7 @@ namespace MajdataViewX.Managers
         private readonly List<SlideArea[]> loadedSlideAreaArrays = new();
         private readonly List<SlidePose[]> loadedSlidePoseArrays = new();
 
-        private readonly List<NoteRegister>[] loadedTouches = new List<NoteRegister>[SENSOR_COUNT];
+        private int[] loadedTouchIndexes = new int[SENSOR_COUNT];
 
         public unsafe void Load(SimaiChart chart)
         {
@@ -67,10 +67,7 @@ namespace MajdataViewX.Managers
             if (slidePosePool != null)
                 UnsafeUtility.Free(slidePosePool, Allocator.Persistent);
             for (var i = 0; i < SENSOR_COUNT; i++)
-                if (loadedTouches[i] != null)
-                    loadedTouches[i].Clear();
-                else
-                    loadedTouches[i] = new();
+                loadedTouchIndexes[i] = -1;
 
 
             ConfigureRenderCapacity(chart);
@@ -148,9 +145,6 @@ namespace MajdataViewX.Managers
             plays.Sort(new DJAutoPlayStartTimeComparer());
             BindSkippableHitsBySwipe();
             BindPlayPatterns();
-
-            MajBurst.MultTouchHandler.Clear();
-            MajBurst.MultTouchHandler.Load(loadedTouches);
         }
 
 
@@ -606,6 +600,9 @@ namespace MajdataViewX.Managers
                 sensor = sensor,
                 hspeed = timing.HSpeed,
                 sensorOrderIndex = _sensorOrderIndex[(int)sensor]++,
+                
+                // TODO: In this way, negative beats will BROKEN it
+                aboveIndex = loadedTouchIndexes[(int)sensor],
 
                 isHanabi = note.IsHanabi,
                 isEach = note.IsEach,
@@ -619,14 +616,9 @@ namespace MajdataViewX.Managers
             // 重复 note 靠在一起，CanBeFolded 说明它与前一个同组：折掉上一个，只留最后一个不折叠
             if (note.CanBeFolded && touches.Length > 0)
                 touches.ElementRef(touches.Length - 1).isFolded = true;
+            loadedTouchIndexes[(int)sensor] = touches.Length;
             touch.Init();
             touches.Add(touch);
-            loadedTouches[(int)sensor].Add(new()
-            {
-                IsEach = note.IsEach,
-                IsBreak = note.IsBreak,
-                IsMine = note.IsMine
-            });
 
             if (!note.IsMine &&
                 NoteHelper.Settings.AutoPlayMode is AutoPlayMode.DJAutoButton or AutoPlayMode.DJAutoSensor)
