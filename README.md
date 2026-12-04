@@ -48,22 +48,6 @@
 
 # 帮助 / Help
 
-## 构建 / Build
-
-### 当前项目已包含FFmpeg Shared Libs，如果需要自己重新编译，按照以下教程：
-
-克隆仓库后，在 Windows 上安装 [MSYS2](https://www.msys2.org/)，然后在项目根目录运行：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\ffmpeg-builder\build.ps1
-```
-
-构建完成后，将 `ffmpeg-builder/dist/win-x64` 中的所有 DLL 复制到 `Assets/Plugins/x86_64`（与 `RenderingOut.dll` 同目录），再使用 Unity 打开项目。
-
-### RenderingOut.dll见[re-poem/RenderingOut](https://github.com/re-poem/RenderingOut)
-
-<br/>
-
 ## 文档 / Documentation
 
 - [中文 Wiki](https://github.com/LingFeng-bbben/MajdataView/wiki)
@@ -93,17 +77,6 @@ powershell -ExecutionPolicy Bypass -File .\ffmpeg-builder\build.ps1
 
 > 其他问题见 [MajdataX 的 issue 页面](https://github.com/re-poem/MajdataViewX/issues) 或者 **[提交 Issue](https://github.com/re-poem/MajdataViewX/issues/new)**
 
-
-## 导出说明 / Export Description
-
-| 编码器 | 码控模式 | Low (0) | Medium (1) | High (2) | Ultra (3) |
-|---|---|---|---|---|---|
-| libx264   | CRF   | 28 | 23 | 18 | 14 |
-| h264_nvenc | CQ    | 30 | 24 | 18 | 14 |
-| h264_qsv  | ICQ   | 32 | 25 | 18 | 14 |
-| h264_amf  | QVBR  | 30 | 24 | 18 | 14 |
-| h264_mf   | 码率 (Mbps @1080p60) | 4 | 8 | 16 | 32 |
-
 <br/>
 <br/>
 
@@ -128,8 +101,17 @@ powershell -ExecutionPolicy Bypass -File .\ffmpeg-builder\build.ps1
 - **Simai** developed by **[Celeca](https://twitter.com/formiku39854)**
 - **MaiMuriDX** developed by **[Minepig](https://github.com/Minepig)**
 - **MajdataMine** developed by **[RevoBleug](https://github.com/RevoBleug)**
-- **MajSimai** developed by **[bbben](https://github.com/LingFeng-bbben/MajSimai)** & **[Lezi](https://github.com/LeZi9916)**
-- **RenderingOut** developed by **me**
+
+### /BaiXie! TeamMajdata
+
+- **FFmpeg.AutoGen**
+- **MajSimai** for Simai Diagnostics
+- **MajdataPlay** for FFmpeg VideoPlayer/Recorder
+
+### My Repo
+
+- **cimai** Fast and lightweight Simai chart parser written in pure C.
+- **EasyShm** A C# named shared memory library built on MemoryMappedFile (Windows) and libc (macOS and Linux).
 
 <br/>
 <br/>
