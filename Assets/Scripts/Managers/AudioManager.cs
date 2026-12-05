@@ -206,10 +206,9 @@ namespace MajdataViewX.Managers
         public unsafe void OnUpdate()
         {
             if (!_isInitialized || _timeProvider.IsRecord) return;
-
-            // 拖动预览时不要有声音
-            if (_timeProvider.IsStart)
-                UpdateAnswerSfx();
+            if (!_timeProvider.IsStart) return;
+            
+            UpdateAnswerSfx();
 
             for (var i = 0; i < SFX_COUNT; i++)
             {
@@ -345,12 +344,13 @@ namespace MajdataViewX.Managers
         {
             _waitingForTrackAudioStart = false;
             _trackSample?.Pause();
+            foreach (var sfx in _noteSfx)
+            {
+                sfx.Stop();
+            }
             // 不释放上一曲的音频资源，下次load时自然会被释放
-            //StopTouchHoldSound();
-            //SfxRequestsPtr[TOUCHHOLD] = false;
             ActiveTouchHoldCount = 0;
             _prevActiveTouchHoldCount = 0;
-            _noteSfx[TOUCHHOLD].Stop();
 
             for (var i = 0; i < SFX_COUNT; i++)
                 SfxRequestsPtr[i] = false;
