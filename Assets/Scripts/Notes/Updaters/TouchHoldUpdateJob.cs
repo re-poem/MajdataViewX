@@ -89,10 +89,11 @@ namespace MajdataViewX.Notes.Updaters
                 th.fanAlpha = 1f;
             }
 
-            if (timing >= 0)
-            {
+            if (timing < 0)
+                th.maskProgress = 0;
+            else
                 th.maskProgress = math.clamp(timing / lastFor, 0f, 1f);
-            }
+            
 
             var centerPos = th.centerPos;
             var color = new float4(1, 1, 1, th.fanAlpha);
