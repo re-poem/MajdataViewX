@@ -19,6 +19,7 @@ namespace MajdataViewX.Base
         public static ObjectCounter _objectCounter { get; set; }
         public static PlayManager _playManager { get; set; }
         public static ScreenRecorder _screenRecorder { get; set; }
+        public static SlideCodeEditorManager _slideCodeEditorManager { get; set; }
         public static TimeProvider _timeProvider { get; set; }
         public static WsServer _wsServer { get; set; }
 #pragma warning restore IDE1006 // 命名样式
