@@ -53,7 +53,7 @@ namespace MajdataViewX
         }
 
         // 这里是游戏及游戏外部的初始化
-        void Start()
+        private void Start()
         {
             QualitySettings.vSyncCount = 1;
 

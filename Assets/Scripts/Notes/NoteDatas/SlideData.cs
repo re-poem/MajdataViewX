@@ -239,19 +239,5 @@ namespace MajdataViewX.Notes.NoteDatas
 
             judgeTime = default;
         }
-
-        /// <summary>
-        /// 路径由 SlideParts 与起点比较；此处检查剩余的时间与音符属性。
-        /// </summary>
-        public readonly bool IsFoldablePropOnly(SlideData other) =>
-            tapTime == other.tapTime &&
-            shootTime == other.shootTime &&
-            LastFor == other.LastFor &&
-            speed == other.speed &&
-
-            isEach == other.isEach &&
-            isEx == other.isEx &&
-            isBreak == other.isBreak &&
-            isMine == other.isMine;
     }
 }

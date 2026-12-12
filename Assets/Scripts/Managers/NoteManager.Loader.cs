@@ -10,7 +10,6 @@ using Cimai;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Text;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -195,8 +194,6 @@ namespace MajdataViewX.Managers
 
             var eachLineIgnoreSV = false;
 
-            var lastSlideParts = ReadOnlySpan<SlidePart>.Empty;
-            var lastSlideStart = SimaiNotePos.BTN0;
             foreach (var note in notes)
             {
                 try
@@ -233,12 +230,8 @@ namespace MajdataViewX.Managers
                                 timing,
                                 note,
                                 parts,
-                                lastSlideParts,
-                                lastSlideStart,
                                 ref loadedSlideLength[note.StartPos.GetPosNum() - 1],
                                 ref loadedSlideTime[note.StartPos.GetPosNum() - 1]);
-                            lastSlideParts = parts;
-                            lastSlideStart = note.StartPos;
                             loadedSlideCount[note.StartPos.GetPosNum() - 1]++;
                             break;
                     }
@@ -510,10 +503,10 @@ namespace MajdataViewX.Managers
 
                 IsEnd = true
             };
-            // 重复 note 靠在一起，CanBeFolded 说明它与前一个同组：折掉上一个，只留最后一个不折叠
-            // （渲染时用回看得到的折叠层数还原 alpha）
-            if (note.CanBeFolded && taps.Length > 0)
-                taps.ElementRef(taps.Length - 1).IsFolded = true;
+            // CanBeFolded 打在"后一个 note 是它的 / 重复"的成员上（组内最后一个不会被标记，
+            // 新组的第一个也不会被上一组波及），所以折掉的是自己、由后一个重复 note 代表它；
+            // 渲染时用回看得到的折叠层数还原 alpha
+            tap.IsFolded = note.CanBeFolded;
             tap.Init();
             taps.Add(tap);
 
@@ -561,9 +554,8 @@ namespace MajdataViewX.Managers
 
                 isEnd = true
             };
-            // 重复 note 靠在一起，CanBeFolded 说明它与前一个同组：折掉上一个，只留最后一个不折叠
-            if (note.CanBeFolded && holds.Length > 0)
-                holds.ElementRef(holds.Length - 1).isFolded = true;
+            // CanBeFolded 表示后一个 note 是它的 / 重复：折掉自己，由后一个代表它
+            hold.isFolded = note.CanBeFolded;
             hold.Init();
             holds.Add(hold);
 
@@ -613,9 +605,8 @@ namespace MajdataViewX.Managers
 
                 isEnd = true
             };
-            // 重复 note 靠在一起，CanBeFolded 说明它与前一个同组：折掉上一个，只留最后一个不折叠
-            if (note.CanBeFolded && touches.Length > 0)
-                touches.ElementRef(touches.Length - 1).isFolded = true;
+            // CanBeFolded 表示后一个 note 是它的 / 重复：折掉自己，由后一个代表它
+            touch.isFolded = note.CanBeFolded;
             loadedTouchIndexes[(int)sensor] = touches.Length;
             touch.Init();
             touches.Add(touch);
@@ -653,9 +644,8 @@ namespace MajdataViewX.Managers
 
                 isEnd = true
             };
-            // 重复 note 靠在一起，CanBeFolded 说明它与前一个同组：折掉上一个，只留最后一个不折叠
-            if (note.CanBeFolded && touchHolds.Length > 0)
-                touchHolds.ElementRef(touchHolds.Length - 1).isFolded = true;
+            // CanBeFolded 表示后一个 note 是它的 / 重复：折掉自己，由后一个代表它
+            th.isFolded = note.CanBeFolded;
             th.Init();
             touchHolds.Add(th);
 
@@ -674,8 +664,6 @@ namespace MajdataViewX.Managers
             in SimaiTiming timing,
             in SimaiNote note,
             ReadOnlySpan<SlidePart> parts,
-            ReadOnlySpan<SlidePart> lastParts,
-            SimaiNotePos lastStart,
             ref float loadedSlideLength,
             ref double loadedSlideTime)
         {
@@ -729,13 +717,14 @@ namespace MajdataViewX.Managers
 
                     isEnd = true
                 };
-                var duplicatedSlide = ApplySlideFolding(ref slide, note.StartPos, parts, lastStart, lastParts);
+                // CanBeFolded 表示后一个 note 是它的 / 重复：折掉自己，由后一个代表它
+                slide.isFolded = note.CanBeFolded;
                 slide.Init();
                 slides.Add(slide);
 
                 if (!note.IsMine &&
                     NoteHelper.Settings.AutoPlayMode is AutoPlayMode.DJAutoButton or AutoPlayMode.DJAutoSensor &&
-                    !duplicatedSlide) // slide跟别人一样就不用鸟
+                    !slide.isFolded) // 折叠掉的 slide 不判定也不渲染，不用派 play
                 {
                     // wifi 双手：发射两个 play(side -1/+1)，FindNext 按偏移后中点就近分配，无强制左绑左右绑右
                     plays.Add(new DJAutoPlayData(
@@ -845,13 +834,14 @@ namespace MajdataViewX.Managers
 
                     isEnd = true
                 };
-                var duplicatedSlide = ApplySlideFolding(ref slide, note.StartPos, parts, lastStart, lastParts);
+                // CanBeFolded 表示后一个 note 是它的 / 重复：折掉自己，由后一个代表它
+                slide.isFolded = note.CanBeFolded;
                 slide.Init();
                 slides.Add(slide);
 
                 if (!note.IsMine &&
                     NoteHelper.Settings.AutoPlayMode is AutoPlayMode.DJAutoButton or AutoPlayMode.DJAutoSensor &&
-                    !duplicatedSlide) // slide跟别人一样就不用鸟
+                    !slide.isFolded) // 折叠掉的 slide 不判定也不渲染，不用派 play
                 {
                     plays.Add(new DJAutoPlayData(
                         slides.Length - 1,
@@ -868,35 +858,6 @@ namespace MajdataViewX.Managers
 
             loadedSlideLength += metadata.SlideLength;
             loadedSlideTime += note.Duration;
-        }
-        /// <returns>与上一个 slide 重复（会被折叠掉）时为 true</returns>
-        private bool ApplySlideFolding(
-            ref SlideData slide,
-            SimaiNotePos start,
-            ReadOnlySpan<SlidePart> parts,
-            SimaiNotePos lastStart,
-            ReadOnlySpan<SlidePart> lastParts)
-        {
-            var matchesPrevious =
-                start == lastStart &&
-                SlidePartsEqual(lastParts, parts) &&
-                slides.Length > 0 &&
-                slides[^1].IsFoldablePropOnly(slide);
-
-            // 同组只保留最后一个不折叠，渲染时用回看得到的折叠层数还原 alpha
-            if (matchesPrevious)
-                slides.ElementRef(slides.Length - 1).isFolded = true;
-
-            return matchesPrevious;
-        }
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static bool SlidePartsEqual(ReadOnlySpan<SlidePart> left, ReadOnlySpan<SlidePart> right)
-        {
-            if (left.Length != right.Length) return false;
-            for (var i = 0; i < left.Length; i++)
-                if (left[i].Type != right[i].Type || left[i].End != right[i].End)
-                    return false;
-            return true;
         }
 
 

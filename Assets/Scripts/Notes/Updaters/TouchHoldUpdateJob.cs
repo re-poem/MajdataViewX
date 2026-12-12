@@ -280,8 +280,8 @@ namespace MajdataViewX.Notes.Updaters
         }
 
         /// <summary>
-        /// 向前回看紧挨着的折叠兄弟（CanBeFolded 保证同组 note 连续存放），
-        /// 得到本实例应当代表的叠加层数（含自身）。
+        /// 向前回看紧挨着的折叠兄弟（折叠标记打在 "/" 重复组的非末位成员上，
+        /// 折叠的兄弟总是紧挨在本实例之前），得到本实例应当代表的叠加层数（含自身）。
         /// </summary>
         /// <param name="ignoreEnd">
         /// 预览（SeeOnly）模式不按 isEnd 截断：加载后到播放前所有 note 的 isEnd 都还是 true，
