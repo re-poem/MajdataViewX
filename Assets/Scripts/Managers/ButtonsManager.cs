@@ -21,7 +21,12 @@ namespace MajdataViewX.Managers
         private void Update()
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                ToggleFullscreen();
+            {
+                if (ddResolution.gameObject.activeSelf) 
+                    ddResolution.gameObject.SetActive(false);
+                else
+                    ToggleFullscreen();
+            }
         }
 
         public void ToggleFullscreen()
