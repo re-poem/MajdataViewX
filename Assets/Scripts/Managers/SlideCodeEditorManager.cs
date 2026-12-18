@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Text;
-using JetBrains.Annotations;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using static MajdataViewX.Base.MajCtx;
@@ -74,17 +74,20 @@ namespace MajdataViewX.Managers
         private const float CLICK_PIXEL_RADIUS = 10f;
         private const int PATH_SAMPLES = 192;
 
-        private const bool SHOW_HINT = true;
-        private const int HINT_FONT_SIZE = 16;
-        // 提示贴左上角时到边界的距离，单位是世界单位（与判定圈同一坐标尺度）
-        private const float HINT_MARGIN_WORLD = 0.8f;
-        
-        [CanBeNull] public Action<string> OnSlideCodeExported { get; set; }
-        
+        // 结束会话后弹的「已复制」提示，存活时间按秒算
+        private const float TOAST_SECONDS = 1f;
+
+        /// <summary>场景里的提示文字（hint 和 toast 共用这一个对象，位置样式都在场景里摆好）</summary>
+        [SerializeField]
+        private TextMeshProUGUI hintText;
+
         /// <summary>最近一次的错误信息，没有错误时为 null</summary>
         public string LastError { get; private set; }
         
         private State _state = State.Idle;
+
+        /// <summary>toast 的到期时间（unscaled），0 表示当前没有 toast</summary>
+        private float _toastUntil;
 
         private readonly StringBuilder _code = new();
         private readonly List<Hotspot> _hotspots = new();
@@ -130,7 +133,6 @@ namespace MajdataViewX.Managers
         private Texture2D _circleTexture;
         private Material _spriteMaterial;
         private Material _lineMaterial;
-        private GUIStyle _hintStyle;
 
         private string CurrentRawCode => _code.ToString();
 
@@ -144,6 +146,7 @@ namespace MajdataViewX.Managers
             if (_camera == null) _camera = Camera.main;
             BuildOverlay();
             SetOverlayVisible(false);
+            SetHintText(null);
         }
 
         private void OnDestroy()
@@ -159,6 +162,10 @@ namespace MajdataViewX.Managers
 
         private void Update()
         {
+            if (_timeProvider.IsStart) return;
+
+            UpdateToast();
+
             var keyboard = Keyboard.current;
             var ctrlDown = keyboard != null && keyboard.ctrlKey.isPressed;
 
@@ -168,6 +175,22 @@ namespace MajdataViewX.Managers
                 return;
             }
 
+            UpdateSession(keyboard, ctrlDown);
+
+            // 中途结束（松开 Ctrl / 撤销到底）时会话已经是 Idle，提示位要留给 toast
+            if (_state != State.Idle) UpdateHint();
+        }
+        
+        private void UpdateToast()
+        {
+            if (_toastUntil <= 0f || Time.unscaledTime < _toastUntil) return;
+
+            _toastUntil = 0f;
+            if (_state == State.Idle) SetHintText(null);
+        }
+
+        private void UpdateSession(Keyboard keyboard, bool ctrlDown)
+        {
             // Ctrl+Z 砍掉最后一次提交（Ctrl+Esc 在 Windows 上会被系统吃掉，收不到）
             if (keyboard != null && keyboard.ctrlKey.isPressed && keyboard.zKey.wasPressedThisFrame)
             {
@@ -199,41 +222,36 @@ namespace MajdataViewX.Managers
                     UpdateDragging(mouse, screenPos);
                     break;
             }
-
         }
 
-        private void OnGUI()
+        /// <summary>编辑中的提示：当前 code + 状态 + 报错，每帧重刷一遍</summary>
+        private void UpdateHint()
         {
-            if (!SHOW_HINT) return;
-            if (_overlay == null || !_overlay.activeSelf) return;
-
-            _hintStyle ??= new GUIStyle(GUI.skin.label)
-            {
-                fontSize = HINT_FONT_SIZE,
-                richText = true,
-                alignment = TextAnchor.UpperLeft
-            };
-
             var status = _state switch
             {
                 State.Ready => "Choose a starting point (buttons) | Ctrl + Z to undo",
-                State.Building => $"Current {Describe(_currentKind, _currentIndex)}：Click or drag one point",
-                State.Dragging => $"Current {Describe(_currentKind, _currentIndex)}：Dragging",
+                State.Building => $"Current {Describe(_currentKind, _currentIndex)}: Click or drag one point",
+                State.Dragging => $"Current {Describe(_currentKind, _currentIndex)}: Dragging",
                 _ => string.Empty
             };
 
             var error = LastError != null ? $"\n<color=#ff8080>{LastError}</color>" : string.Empty;
-
-            var margin = WorldToScreen(HINT_MARGIN_WORLD);
-            var height = HINT_FONT_SIZE * 4f + 16f;
-            _hintStyle.normal.textColor = Color.white;
-            GUI.Label(
-                new Rect(margin, margin, Screen.width - margin * 2f, height),
-                $"slide-code: {BuildExportCode()}\n{status}{error}",
-                _hintStyle);
+            SetHintText($"slide-code: {BuildExportCode()}\n{status}{error}");
         }
+        
+        
+        
+        /// <summary>hint 和 toast 共用场景里那个文字对象，传 null 就把它收起来</summary>
+        private void SetHintText(string text)
+        {
+            if (hintText == null) return;
 
+            hintText.SetText(text ?? string.Empty);
 
+            var visible = !string.IsNullOrEmpty(text);
+            if (hintText.gameObject.activeSelf != visible) hintText.gameObject.SetActive(visible);
+        }
+        
 
         // ========== ========== ========== ========== ========== ==========
         // 会话流转
@@ -242,9 +260,11 @@ namespace MajdataViewX.Managers
         {
             ResetSessionState();
             LastError = null;
+            _toastUntil = 0f;
             SetOverlayVisible(true);
             _state = State.Ready;
             RefreshPreview(null);
+            UpdateHint();
         }
 
         private void EndSession()
@@ -261,7 +281,7 @@ namespace MajdataViewX.Managers
                 }
                 else
                 {
-                    Warn($"Failed：{error}");
+                    Warn($"Failed: {error}");
                 }
             }
             else if (_code.Length == 1)
@@ -269,7 +289,16 @@ namespace MajdataViewX.Managers
                 Warn("There is a starting point only.");
             }
 
-            OnSlideCodeExported?.Invoke(exported);
+            if (exported != null)
+            {
+                GUIUtility.systemCopyBuffer = exported;
+                Toast("Copied to clipboard");
+            }
+            else
+            {
+                // 没有导出内容，编辑时的提示直接收掉
+                SetHintText(null);
+            }
 
             _state = State.Idle;
             _dragHotspot = null;
@@ -415,7 +444,7 @@ namespace MajdataViewX.Managers
             {
                 _currentKind = lastKind;
                 _currentIndex = lastIndex;
-                Warn($"Unable to reach {Describe(hotspot)}：{error}");
+                Warn($"Unable to reach {Describe(hotspot)}: {error}");
                 return;
             }
 
@@ -504,7 +533,7 @@ namespace MajdataViewX.Managers
             {
                 _currentKind = lastKind;
                 _currentIndex = lastIndex;
-                Warn($"Unable to reach C：{error}");
+                Warn($"Unable to reach C: {error}");
                 RefreshPreview(null);
                 return;
             }
@@ -522,7 +551,7 @@ namespace MajdataViewX.Managers
 
             if (!ValidateDrag(hotspot, isCcw, out var error))
             {
-                Warn($"Unable to go around {orbitToken}：{error}");
+                Warn($"Unable to go around {orbitToken}: {error}");
                 RefreshPreview(null);
                 return;
             }
@@ -668,7 +697,7 @@ namespace MajdataViewX.Managers
             if (code.Length == 0)
             {
                 path = null;
-                error = "slide-code 为空";
+                error = "slide-code is empty";
                 return false;
             }
 
@@ -935,14 +964,17 @@ namespace MajdataViewX.Managers
         {
             HotKind.A => $"A{index}",
             HotKind.B => $"B{index}",
-            HotKind.CenterCircle => "C（circle 0）",
+            HotKind.CenterCircle => "C (circle 0)",
             _ => $"circle {index}"
         };
 
         private static string Describe(Hotspot hotspot) => Describe(hotspot.Kind, hotspot.Index);
 
-
-        
+        private void Toast(string message)
+        {
+            SetHintText(message);
+            _toastUntil = Time.unscaledTime + TOAST_SECONDS;
+        }
 
         private void Warn(string message)
         {
@@ -960,13 +992,6 @@ namespace MajdataViewX.Managers
             var depth = Mathf.Abs(_camera.transform.position.z);
             var world = _camera.ScreenToWorldPoint(new(screenPos.x, screenPos.y, depth));
             return new(world.x, world.y);
-        }
-        
-        /// <summary>世界单位对应多少屏幕像素</summary>
-        private float WorldToScreen(float worldPos)
-        {
-            var factor = Screen.height / (_camera.orthographicSize * 2f);
-            return worldPos * factor;
         }
         
         /// <summary>任意节点的复平面坐标</summary>
