@@ -5,6 +5,7 @@ using MajdataViewX.Types.Rendering;
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 using static MajdataViewX.Base.MajCtx;
@@ -16,19 +17,31 @@ namespace MajdataViewX.Managers
     /// 音轨由 <see cref="AudioManager"/> 离线混音，停止后经 <see cref="FFmpegMediaMuxer"/> 封装进最终 MP4。
     /// </summary>
     /// <remarks>
+    /// 输出文件名取谱面标题（<see cref="SanitizeFileName"/> 处理过），空标题时才用 out。
     /// 视频先写入同目录的临时文件：capturer 只录视频，封装需要已收尾的容器，
     /// 且 muxer 复制视频包、不重新编码，所以音频只能在停止之后并入。
     /// </remarks>
     public class ScreenRecorder : MonoBehaviour
     {
-        /// <summary>最终输出文件名，位于谱面目录。</summary>
-        private const string FinalName = "out.mp4";
-        /// <summary>仅含视频的中间文件名，封装成功后删除。</summary>
-        private const string TempVideoName = "out.video.mp4";
+        /// <summary>最终输出的扩展名。</summary>
+        private const string FINAL_EXT = ".mp4";
+        /// <summary>仅含视频的中间文件后缀，封装成功后删除。</summary>
+        private const string TEMP_EXT = ".video.mp4";
+        /// <summary>没有可用标题时的输出文件名。</summary>
+        private const string FALLBACK_TITLE = "out";
+        /// <summary>文件名上限，给目录和扩展名留出余量。</summary>
+        private const int FILE_NAME_LENGTH_MAX = 100;
+        /// <summary>Windows 上不能直接当文件名用的设备名。</summary>
+        private static readonly string[] ReservedFileNames =
+        {
+            "CON", "PRN", "AUX", "NUL",
+            "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        };
         /// <summary>目标码率下限，避免小窗口导出码率过低。</summary>
-        private const long MinimumBitRate = 400_000;
+        private const long MINIMUM_BIT_RATE = 400_000;
         /// <summary>离线导出没有实时约束，取满 <see cref="FFmpegCameraCapturer.BufferedFrameLimit"/> 允许的缓冲数以吸收编码抖动。</summary>
-        private const int MaximumBufferedFrames = 8;
+        private const int BUFFERED_FRAMES_MAX = 8;
 
         private FFmpegCameraCapturer _capturer;
         /// <summary>保留场景里配置的编码器偏好，只覆盖尺寸、帧率与码率。</summary>
@@ -56,16 +69,16 @@ namespace MajdataViewX.Managers
             // 导出走的是 Time.captureFramerate 的离线定步渲染：引擎每渲染一帧就推进恰好 1/fps，
             // 所以帧号必须按“渲染帧计数”给，缓冲也没有实时压力，直接拉满以减少丢帧。
             _capturer.CaptureClock = CameraCaptureClock.RenderFrame;
-            _capturer.BufferedFrameLimit = MaximumBufferedFrames;
+            _capturer.BufferedFrameLimit = BUFFERED_FRAMES_MAX;
         }
 
-        public async UniTask StartRecording(string maidataPath,
+        public async UniTask StartRecording(string outputDirectory, [CanBeNull] string fileName,
             int fps, ExportQuality quality, [CanBeNull] Action onStart = null)
         {
             QualitySettings.vSyncCount = 0;
             try
             {
-                await CaptureScreen(maidataPath, fps, quality, onStart);
+                await CaptureScreen(outputDirectory, fileName, fps, quality, onStart);
             }
             finally
             {
@@ -78,7 +91,7 @@ namespace MajdataViewX.Managers
             IsRecording = false;
         }
 
-        private async UniTask CaptureScreen(string maidataPath,
+        private async UniTask CaptureScreen(string outputDirectory, [CanBeNull] string fileName,
             int fps, ExportQuality quality, [CanBeNull] Action onStart = null)
         {
             if (fps <= 0)
@@ -103,9 +116,10 @@ namespace MajdataViewX.Managers
                 return;
             }
 
-            var finalPath = Path.GetFullPath(Path.Combine(maidataPath, FinalName));
-            var tempVideoPath = Path.GetFullPath(Path.Combine(maidataPath, TempVideoName));
-            Directory.CreateDirectory(Path.GetDirectoryName(finalPath) ?? maidataPath);
+            var stem = SanitizeFileName(fileName);
+            var finalPath = Path.GetFullPath(Path.Combine(outputDirectory, stem + FINAL_EXT));
+            var tempVideoPath = Path.GetFullPath(Path.Combine(outputDirectory, stem + TEMP_EXT));
+            Directory.CreateDirectory(Path.GetDirectoryName(finalPath) ?? outputDirectory);
 
             var frameDuration = 1.0 / fps;
             var recordingElapsedTime = 0.0;
@@ -285,6 +299,33 @@ namespace MajdataViewX.Managers
 
         
         
+        /// <summary>
+        ///     把标题转成安全的文件名：非法字符换成下划线，去掉首尾的点与空格，过长截断，
+        ///     空标题或全是非法字符时退回 <see cref="FALLBACK_TITLE" />。
+        /// </summary>
+        private static string SanitizeFileName([CanBeNull] string fileName)
+        {
+            if (string.IsNullOrWhiteSpace(fileName))
+                return FALLBACK_TITLE;
+
+            var invalidChars = Path.GetInvalidFileNameChars();
+            var builder = new StringBuilder(fileName.Length);
+            foreach (var c in fileName)
+                builder.Append(Array.IndexOf(invalidChars, c) >= 0 ? '_' : c);
+
+            var stem = builder.ToString().Trim(' ', '.');
+            if (stem.Length > FILE_NAME_LENGTH_MAX)
+                stem = stem.Substring(0, FILE_NAME_LENGTH_MAX).TrimEnd(' ', '.');
+
+            if (stem.Length == 0)
+                return FALLBACK_TITLE;
+            // 设备名带扩展名同样被占（CON.mp4 也打不开），前面补下划线绕开
+            if (Array.Exists(ReservedFileNames, reserved => stem.Equals(reserved, StringComparison.OrdinalIgnoreCase)))
+                stem = "_" + stem;
+
+            return stem;
+        }
+
         /// <summary>把导出质量换算成编码选项，沿用场景里配置的后端、格式与线程数。</summary>
         private EncoderOptions CreateOptions(int width, int height, int fps, ExportQuality quality)
         {
@@ -300,7 +341,7 @@ namespace MajdataViewX.Managers
             // VBR 的下限（rc_min_rate）在编码器里已经是 0，压体积只能压目标与峰值；峰值只留半倍余量。
             var bitRate = Math.Max(
                 (long)(width * (double)height * fps * bitsPerPixel / 1000) * 1000,
-                MinimumBitRate);
+                MINIMUM_BIT_RATE);
             return new EncoderOptions
             {
                 Width = width,

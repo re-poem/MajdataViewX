@@ -29,6 +29,7 @@ namespace MajdataViewX.Managers
 
         private static MajViewSetting _setting = new();
         private static float _currentOffset;
+        private static string? _currentTitle;
         private static SimaiChart? _chart;
 
         private SpriteRenderer _bgCover = null!;
@@ -197,6 +198,7 @@ namespace MajdataViewX.Managers
             _chart = chart;
 
             _currentOffset = offset;
+            _currentTitle = title;
             _timeProvider.SetOffset(offset);
             
             //answer
@@ -270,7 +272,8 @@ namespace MajdataViewX.Managers
                         _allPerfectManager.enabled = true;
 
                         _bgManager.PlaySongDetail();
-                        _screenRecorder.StartRecording(recordPath,
+                        // 文件名直接用曲名，重名时覆盖上一份
+                        _screenRecorder.StartRecording(recordPath, _currentTitle,
                             _setting.OutputFps, _setting.ExportQuality,
                             () =>
                             {
@@ -347,6 +350,7 @@ namespace MajdataViewX.Managers
                 _chart?.Dispose();
                 _chart = null;
                 _currentOffset = 0;
+                _currentTitle = null;
 
                 _objectCounter.ResetLoaded();
 

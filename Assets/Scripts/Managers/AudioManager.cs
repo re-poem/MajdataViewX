@@ -101,7 +101,7 @@ namespace MajdataViewX.Managers
             Bass.Init(-1, SAMPLE_RATE);
 
             //Note SFX
-            var sfxPath = MajEnv.GetPath("SFX");
+            var sfxPath = MajEnv.SfxDirectory;
             var sfxIndex = 0;
             foreach (var filename in new[]
                     {

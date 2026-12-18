@@ -278,7 +278,7 @@ namespace MajdataViewX.Managers
         {
             _noteSkinManager = this;
 
-            var skinPath = MajEnv.GetPath("Skin");
+            var skinPath = MajEnv.SkinDirectory;
             var tapPath = Path.Combine(skinPath, "TapSkins");
             var slidePath = Path.Combine(skinPath, "SlideSkins");
             var wifiPath = Path.Combine(skinPath, "WifiSkins");
