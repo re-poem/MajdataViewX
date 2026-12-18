@@ -1,83 +1,119 @@
-﻿using UnityEngine;
+﻿using Fab.UITKDropdown;
+using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
-
+using UnityEngine.UIElements;
+using Button = UnityEngine.UIElements.Button;
 
 namespace MajdataViewX.Managers
 {
+    [RequireComponent(typeof(PanelRenderer))]
     public class ButtonsManager : MonoBehaviour
     {
-        [SerializeField]
-        private Dropdown ddResolution;
+        private PanelRenderer _panelRenderer;
+        private int _uiVersion;
 
-        private const int FULLSCREEN_WIDTH = 512;
-        private const int FULLSCREEN_HEIGHT = 512;
+        private Button _btnToggleFullscreen;
+        private Button _btnShowDropdown;
 
-        private void Start()
+        private VisualElement _ddResolutionArea;
+        private Dropdown _dropdown;
+        private DropdownMenu _resolutionMenu;
+
+        private const int DEFAULT_WIDTH = 512;
+        private const int DEFAULT_HEIGHT = 512;
+
+        private static readonly (string label, int width, int height)[] Resolutions =
         {
-            ddResolution.gameObject.SetActive(false);
+            ("512x512", 512, 512),
+            ("1280x720", 1280, 720),
+            ("1080x1080", 1080, 1080),
+            ("1920x1080", 1920, 1080),
+            ("2560x1440", 2560, 1440),
+            ("3840x2160", 3840, 2160),
+        };
+        
+        private void Awake()
+        {
+            _panelRenderer = GetComponent<PanelRenderer>();
+            _panelRenderer.RegisterUIReloadCallback(OnUIReload);
+
+            _resolutionMenu = BuildResolutionMenu();
+        }
+
+        private void OnDestroy()
+        {
+            _panelRenderer.UnregisterUIReloadCallback(OnUIReload);
+            _dropdown?.Close();
+        }
+
+        private void OnUIReload(
+            PanelRenderer renderer,
+            VisualElement root,
+            int version)
+        {
+            if (_uiVersion == version)
+                return;
+            _uiVersion = version;
+
+            _btnToggleFullscreen = root.Q<Button>("BtnToggleFullScreen");
+            _btnToggleFullscreen.clicked += ToggleFullscreen;
+            
+            _btnShowDropdown = root.Q<Button>("BtnShowDropdown");
+            _btnShowDropdown.clickable.clickedWithEventInfo += OpenResolutionDropdown;
+            
+            _ddResolutionArea = root.Q<VisualElement>("DdResolutionArea");
+            _dropdown?.Close();
+            _dropdown = new(root);
+        }
+        
+        private static DropdownMenu BuildResolutionMenu()
+        {
+            var menu = new DropdownMenu();
+            foreach (var (label, width, height) in Resolutions)
+            {
+                menu.AppendAction(label, _ => SetResolution(width, height));
+            }
+
+            return menu;
         }
 
         private void Update()
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                if (ddResolution.gameObject.activeSelf) 
-                    ddResolution.gameObject.SetActive(false);
-                else
-                    ToggleFullscreen();
+                ToggleFullscreen();
             }
         }
 
-        public void ToggleFullscreen()
+        private void ToggleFullscreen()
         {
-            Debug.Log("ToggleFullScreen");
+            Debug.Log("[Buttons] ToggleFullscreen");
+
             var resolutions = Screen.resolutions;
+            Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
             if (Screen.fullScreen)
             {
-                Screen.SetResolution(FULLSCREEN_WIDTH, FULLSCREEN_HEIGHT, false);
+                Screen.SetResolution(DEFAULT_WIDTH, DEFAULT_HEIGHT, false);
             }
             else
             {
                 Screen.SetResolution(resolutions[^1].width, resolutions[^1].height, true);
             }
-
-            Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
         }
 
-        public void DisplayDropdown()
+        private void OpenResolutionDropdown(EventBase evt)
         {
-            ddResolution.value = 999;
-            ddResolution.gameObject.SetActive(true);
+            if (_dropdown == null || _ddResolutionArea == null)
+                return;
+
+            _dropdown.Open(_resolutionMenu, _ddResolutionArea.worldBound, evt);
         }
 
-        public void SetResolution()
+        private static void SetResolution(int width, int height)
         {
-            var i = ddResolution.value;
-            Debug.Log(i);
-            switch (i)
-            {
-                case 0:
-                    Screen.SetResolution(512, 512, false);
-                    break;
-                case 1:
-                    Screen.SetResolution(1080, 1080, false);
-                    break;
-                case 2:
-                    Screen.SetResolution(1280, 720, false);
-                    break;
-                case 3:
-                    Screen.SetResolution(1920, 1080, false);
-                    break;
-                case 4:
-                    Screen.SetResolution(2560, 1440, false);
-                    break;
-                case 5:
-                    Screen.SetResolution(3840, 2160, false);
-                    break;
-            }
+            Debug.Log($"[Buttons] SetResolution: {width}x{height}");
 
-            ddResolution.gameObject.SetActive(false);
+            Screen.SetResolution(width, height, false);
         }
     }
 }

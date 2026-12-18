@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:tns="Unity.SmartStrings.PersistentVariables" elementFormDefault="qualified" targetNamespace="Unity.SmartStrings.PersistentVariables" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:complexType name="ShortVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q1="UnityEngine.UIElements" ref="q1:VisualElement" />
+      <xs:element xmlns:q2="UnityEngine.UIElements" ref="q2:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q3="UnityEngine.UIElements" type="q3:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q4="UnityEngine.UIElements" type="q4:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q5="UnityEngine.UIElements" type="q5:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute default="0" name="value" type="xs:short" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="ShortVariable" type="tns:ShortVariableType" />
+  <xs:complexType name="BoolVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q6="UnityEngine.UIElements" ref="q6:VisualElement" />
+      <xs:element xmlns:q7="UnityEngine.UIElements" ref="q7:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q8="UnityEngine.UIElements" type="q8:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q9="UnityEngine.UIElements" type="q9:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q10="UnityEngine.UIElements" type="q10:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute default="false" name="value" type="xs:boolean" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="BoolVariable" type="tns:BoolVariableType" />
+  <xs:complexType name="ULongVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q11="UnityEngine.UIElements" ref="q11:VisualElement" />
+      <xs:element xmlns:q12="UnityEngine.UIElements" ref="q12:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q13="UnityEngine.UIElements" type="q13:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q14="UnityEngine.UIElements" type="q14:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q15="UnityEngine.UIElements" type="q15:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute default="0" name="value" type="xs:unsignedLong" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="ULongVariable" type="tns:ULongVariableType" />
+  <xs:complexType name="StringVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q16="UnityEngine.UIElements" ref="q16:VisualElement" />
+      <xs:element xmlns:q17="UnityEngine.UIElements" ref="q17:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q18="UnityEngine.UIElements" type="q18:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q19="UnityEngine.UIElements" type="q19:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q20="UnityEngine.UIElements" type="q20:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute name="value" type="xs:string" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="StringVariable" type="tns:StringVariableType" />
+  <xs:complexType name="UIntVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q21="UnityEngine.UIElements" ref="q21:VisualElement" />
+      <xs:element xmlns:q22="UnityEngine.UIElements" ref="q22:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q23="UnityEngine.UIElements" type="q23:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q24="UnityEngine.UIElements" type="q24:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q25="UnityEngine.UIElements" type="q25:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute default="0" name="value" type="xs:unsignedInt" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="UIntVariable" type="tns:UIntVariableType" />
+  <xs:complexType name="ObjectVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q26="UnityEngine.UIElements" ref="q26:VisualElement" />
+      <xs:element xmlns:q27="UnityEngine.UIElements" ref="q27:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q28="UnityEngine.UIElements" type="q28:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q29="UnityEngine.UIElements" type="q29:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q30="UnityEngine.UIElements" type="q30:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute name="value" type="xs:string" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="ObjectVariable" type="tns:ObjectVariableType" />
+  <xs:complexType name="UShortVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q31="UnityEngine.UIElements" ref="q31:VisualElement" />
+      <xs:element xmlns:q32="UnityEngine.UIElements" ref="q32:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q33="UnityEngine.UIElements" type="q33:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q34="UnityEngine.UIElements" type="q34:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q35="UnityEngine.UIElements" type="q35:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute default="0" name="value" type="xs:unsignedShort" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="UShortVariable" type="tns:UShortVariableType" />
+  <xs:complexType name="SByteVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q36="UnityEngine.UIElements" ref="q36:VisualElement" />
+      <xs:element xmlns:q37="UnityEngine.UIElements" ref="q37:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q38="UnityEngine.UIElements" type="q38:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q39="UnityEngine.UIElements" type="q39:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q40="UnityEngine.UIElements" type="q40:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute default="0" name="value" type="xs:byte" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="SByteVariable" type="tns:SByteVariableType" />
+  <xs:complexType name="FloatVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q41="UnityEngine.UIElements" ref="q41:VisualElement" />
+      <xs:element xmlns:q42="UnityEngine.UIElements" ref="q42:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q43="UnityEngine.UIElements" type="q43:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q44="UnityEngine.UIElements" type="q44:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q45="UnityEngine.UIElements" type="q45:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute default="0" name="value" type="xs:float" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="FloatVariable" type="tns:FloatVariableType" />
+  <xs:complexType name="LongVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q46="UnityEngine.UIElements" ref="q46:VisualElement" />
+      <xs:element xmlns:q47="UnityEngine.UIElements" ref="q47:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q48="UnityEngine.UIElements" type="q48:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q49="UnityEngine.UIElements" type="q49:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q50="UnityEngine.UIElements" type="q50:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute default="0" name="value" type="xs:long" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="LongVariable" type="tns:LongVariableType" />
+  <xs:complexType name="ByteVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q51="UnityEngine.UIElements" ref="q51:VisualElement" />
+      <xs:element xmlns:q52="UnityEngine.UIElements" ref="q52:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q53="UnityEngine.UIElements" type="q53:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q54="UnityEngine.UIElements" type="q54:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q55="UnityEngine.UIElements" type="q55:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute default="0" name="value" type="xs:unsignedByte" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="ByteVariable" type="tns:ByteVariableType" />
+  <xs:complexType name="IntVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q56="UnityEngine.UIElements" ref="q56:VisualElement" />
+      <xs:element xmlns:q57="UnityEngine.UIElements" ref="q57:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q58="UnityEngine.UIElements" type="q58:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q59="UnityEngine.UIElements" type="q59:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q60="UnityEngine.UIElements" type="q60:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute default="0" name="value" type="xs:int" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="IntVariable" type="tns:IntVariableType" />
+  <xs:complexType name="DoubleVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q61="UnityEngine.UIElements" ref="q61:VisualElement" />
+      <xs:element xmlns:q62="UnityEngine.UIElements" ref="q62:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q63="UnityEngine.UIElements" type="q63:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q64="UnityEngine.UIElements" type="q64:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q65="UnityEngine.UIElements" type="q65:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute default="0" name="value" type="xs:double" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="DoubleVariable" type="tns:DoubleVariableType" />
+</xs:schema>

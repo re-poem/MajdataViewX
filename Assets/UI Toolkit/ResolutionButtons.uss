@@ -1,0 +1,75 @@
+:root {
+}
+
+.resolution-button {
+    align-self: flex-end;
+    opacity: 0.5;
+    margin-top: 3px;
+    margin-right: 3px;
+    margin-bottom: 3px;
+    margin-left: 3px;
+    width: 100px;
+    height: 100px;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    border-top-width: 0;
+    border-right-width: 0;
+    border-bottom-width: 0;
+    border-left-width: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.resolution-button:hover {
+    opacity: 0.8;
+}
+
+.resolution-button:active {
+    opacity: 1;
+}
+
+.resolution-button.fab-dropdown-target--open {
+    opacity: 0.8;
+}
+
+.resoluition-dropdown {
+    width: 200px;
+    align-self: flex-end;
+    margin-top: 2px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    margin-left: 2px;
+}
+
+/* fab.uitk-runtime-dropdown menu (its blocking layer is added under this panel's root) */
+.fab-dropdown {
+    --fab-dropdown-menu-border-radius: 6px;
+    --fab-dropdown-menu-padding: 4px;
+    --fab-dropdown-menu-horizontal-offset: 2px;
+
+    --fab-dropdown-menu-bkg-color: rgb(48, 48, 48);
+    --fab-dropdown-menu-border-color: rgb(76, 76, 76);
+
+    --fab-dropdown-separator-color: rgba(255, 255, 255, 0.1);
+
+    --fab-dropdown-arrow-color: rgb(200, 200, 200);
+    --fab-dropdown-checkmark-color: rgb(200, 200, 200);
+
+    --fab-dropdown-item-focus-color: rgba(255, 255, 255, 0.15);
+    --fab-dropdown-item-open-color: rgba(255, 255, 255, 0.08);
+}
+
+.fab-dropdown__menu-item {
+    height: 28px;
+    border-radius: 4px;
+}
+
+.fab-dropdown-menu-item__text {
+    font-size: 16px;
+    color: rgb(200, 200, 200);
+}

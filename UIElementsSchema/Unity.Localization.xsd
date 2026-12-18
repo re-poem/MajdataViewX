@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:tns="Unity.Localization" elementFormDefault="qualified" targetNamespace="Unity.Localization" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:import schemaLocation="UnityEngine.UIElements.xsd" namespace="UnityEngine.UIElements" />
+  <xs:import schemaLocation="Unity.SmartStrings.PersistentVariables.xsd" namespace="Unity.SmartStrings.PersistentVariables" />
+  <xs:complexType name="LocalizedStringType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element minOccurs="0" maxOccurs="1" form="unqualified" name="variables" type="tns:LocalizedStringvariablesType" />
+      <xs:element xmlns:q1="UnityEngine.UIElements" ref="q1:VisualElement" />
+      <xs:element xmlns:q2="UnityEngine.UIElements" ref="q2:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q3="UnityEngine.UIElements" type="q3:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q4="UnityEngine.UIElements" type="q4:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q5="UnityEngine.UIElements" type="q5:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute name="property" type="xs:string" />
+    <xs:attribute default="WhenDirty" name="update-trigger" xmlns:q6="UnityEngine.UIElements" type="q6:BindingUpdateTriggerType" />
+    <xs:attribute name="table" type="xs:string" />
+    <xs:attribute default="true" name="fallback" type="xs:boolean" />
+    <xs:attribute name="entry" type="xs:string" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:complexType name="LocalizedStringvariablesType">
+    <xs:complexContent mixed="false">
+      <xs:restriction base="xs:anyType">
+        <xs:choice maxOccurs="unbounded">
+          <xs:element ref="tns:NamedVariable" />
+        </xs:choice>
+      </xs:restriction>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:element name="LocalizedString" type="tns:LocalizedStringType" />
+  <xs:complexType name="LocalizedObjectType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q7="UnityEngine.UIElements" ref="q7:VisualElement" />
+      <xs:element xmlns:q8="UnityEngine.UIElements" ref="q8:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q9="UnityEngine.UIElements" type="q9:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q10="UnityEngine.UIElements" type="q10:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q11="UnityEngine.UIElements" type="q11:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute name="property" type="xs:string" />
+    <xs:attribute default="WhenDirty" name="update-trigger" xmlns:q12="UnityEngine.UIElements" type="q12:BindingUpdateTriggerType" />
+    <xs:attribute name="table" type="xs:string" />
+    <xs:attribute default="true" name="fallback" type="xs:boolean" />
+    <xs:attribute name="entry" type="xs:string" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="LocalizedObject" type="tns:LocalizedObjectType" />
+  <xs:complexType name="LocalizedGameObjectType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q13="UnityEngine.UIElements" ref="q13:VisualElement" />
+      <xs:element xmlns:q14="UnityEngine.UIElements" ref="q14:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q15="UnityEngine.UIElements" type="q15:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q16="UnityEngine.UIElements" type="q16:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q17="UnityEngine.UIElements" type="q17:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute name="property" type="xs:string" />
+    <xs:attribute default="WhenDirty" name="update-trigger" xmlns:q18="UnityEngine.UIElements" type="q18:BindingUpdateTriggerType" />
+    <xs:attribute name="table" type="xs:string" />
+    <xs:attribute default="true" name="fallback" type="xs:boolean" />
+    <xs:attribute name="entry" type="xs:string" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="LocalizedGameObject" type="tns:LocalizedGameObjectType" />
+  <xs:complexType name="NamedVariableType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element ref="tns:LocalizedString" />
+      <xs:element xmlns:q19="Unity.SmartStrings.PersistentVariables" ref="q19:ShortVariable" />
+      <xs:element xmlns:q20="Unity.SmartStrings.PersistentVariables" ref="q20:ObjectVariable" />
+      <xs:element xmlns:q21="Unity.SmartStrings.PersistentVariables" ref="q21:StringVariable" />
+      <xs:element xmlns:q22="Unity.SmartStrings.PersistentVariables" ref="q22:IntVariable" />
+      <xs:element xmlns:q23="Unity.SmartStrings.PersistentVariables" ref="q23:UShortVariable" />
+      <xs:element xmlns:q24="Unity.SmartStrings.PersistentVariables" ref="q24:DoubleVariable" />
+      <xs:element xmlns:q25="Unity.SmartStrings.PersistentVariables" ref="q25:LongVariable" />
+      <xs:element xmlns:q26="Unity.SmartStrings.PersistentVariables" ref="q26:ByteVariable" />
+      <xs:element xmlns:q27="Unity.SmartStrings.PersistentVariables" ref="q27:ULongVariable" />
+      <xs:element xmlns:q28="Unity.SmartStrings.PersistentVariables" ref="q28:UIntVariable" />
+      <xs:element xmlns:q29="Unity.SmartStrings.PersistentVariables" ref="q29:BoolVariable" />
+      <xs:element xmlns:q30="Unity.SmartStrings.PersistentVariables" ref="q30:SByteVariable" />
+      <xs:element xmlns:q31="Unity.SmartStrings.PersistentVariables" ref="q31:FloatVariable" />
+      <xs:element xmlns:q32="UnityEngine.UIElements" ref="q32:VisualElement" />
+      <xs:element xmlns:q33="UnityEngine.UIElements" ref="q33:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q34="UnityEngine.UIElements" type="q34:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q35="UnityEngine.UIElements" type="q35:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q36="UnityEngine.UIElements" type="q36:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute name="name" type="xs:string" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="NamedVariable" type="tns:NamedVariableType" />
+  <xs:complexType name="LocalizedAudioClipType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q37="UnityEngine.UIElements" ref="q37:VisualElement" />
+      <xs:element xmlns:q38="UnityEngine.UIElements" ref="q38:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q39="UnityEngine.UIElements" type="q39:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q40="UnityEngine.UIElements" type="q40:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q41="UnityEngine.UIElements" type="q41:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute name="property" type="xs:string" />
+    <xs:attribute default="WhenDirty" name="update-trigger" xmlns:q42="UnityEngine.UIElements" type="q42:BindingUpdateTriggerType" />
+    <xs:attribute name="table" type="xs:string" />
+    <xs:attribute default="true" name="fallback" type="xs:boolean" />
+    <xs:attribute name="entry" type="xs:string" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="LocalizedAudioClip" type="tns:LocalizedAudioClipType" />
+  <xs:complexType name="LocalizedMaterialType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q43="UnityEngine.UIElements" ref="q43:VisualElement" />
+      <xs:element xmlns:q44="UnityEngine.UIElements" ref="q44:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q45="UnityEngine.UIElements" type="q45:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q46="UnityEngine.UIElements" type="q46:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q47="UnityEngine.UIElements" type="q47:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute name="property" type="xs:string" />
+    <xs:attribute default="WhenDirty" name="update-trigger" xmlns:q48="UnityEngine.UIElements" type="q48:BindingUpdateTriggerType" />
+    <xs:attribute name="table" type="xs:string" />
+    <xs:attribute default="true" name="fallback" type="xs:boolean" />
+    <xs:attribute name="entry" type="xs:string" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="LocalizedMaterial" type="tns:LocalizedMaterialType" />
+  <xs:complexType name="LocalizedTextureType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q49="UnityEngine.UIElements" ref="q49:VisualElement" />
+      <xs:element xmlns:q50="UnityEngine.UIElements" ref="q50:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q51="UnityEngine.UIElements" type="q51:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q52="UnityEngine.UIElements" type="q52:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q53="UnityEngine.UIElements" type="q53:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute name="property" type="xs:string" />
+    <xs:attribute default="WhenDirty" name="update-trigger" xmlns:q54="UnityEngine.UIElements" type="q54:BindingUpdateTriggerType" />
+    <xs:attribute name="table" type="xs:string" />
+    <xs:attribute default="true" name="fallback" type="xs:boolean" />
+    <xs:attribute name="entry" type="xs:string" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="LocalizedTexture" type="tns:LocalizedTextureType" />
+  <xs:complexType name="LocalizedFontType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q55="UnityEngine.UIElements" ref="q55:VisualElement" />
+      <xs:element xmlns:q56="UnityEngine.UIElements" ref="q56:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q57="UnityEngine.UIElements" type="q57:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q58="UnityEngine.UIElements" type="q58:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q59="UnityEngine.UIElements" type="q59:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute name="property" type="xs:string" />
+    <xs:attribute default="WhenDirty" name="update-trigger" xmlns:q60="UnityEngine.UIElements" type="q60:BindingUpdateTriggerType" />
+    <xs:attribute name="table" type="xs:string" />
+    <xs:attribute default="true" name="fallback" type="xs:boolean" />
+    <xs:attribute name="entry" type="xs:string" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="LocalizedFont" type="tns:LocalizedFontType" />
+  <xs:complexType name="LocalizedSpriteType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element xmlns:q61="UnityEngine.UIElements" ref="q61:VisualElement" />
+      <xs:element xmlns:q62="UnityEngine.UIElements" ref="q62:VisualElementComponent" />
+      <xs:element minOccurs="0" form="unqualified" name="Style" xmlns:q63="UnityEngine.UIElements" type="q63:StyleType" />
+      <xs:element minOccurs="0" form="unqualified" name="Template" xmlns:q64="UnityEngine.UIElements" type="q64:TemplateType" />
+      <xs:element minOccurs="0" form="unqualified" name="AttributeOverrides" xmlns:q65="UnityEngine.UIElements" type="q65:AttributeOverridesType" />
+    </xs:choice>
+    <xs:attribute name="property" type="xs:string" />
+    <xs:attribute default="WhenDirty" name="update-trigger" xmlns:q66="UnityEngine.UIElements" type="q66:BindingUpdateTriggerType" />
+    <xs:attribute name="table" type="xs:string" />
+    <xs:attribute default="true" name="fallback" type="xs:boolean" />
+    <xs:attribute name="entry" type="xs:string" />
+    <xs:anyAttribute processContents="lax" />
+  </xs:complexType>
+  <xs:element name="LocalizedSprite" type="tns:LocalizedSpriteType" />
+</xs:schema>

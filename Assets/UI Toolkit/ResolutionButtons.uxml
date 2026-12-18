@@ -1,0 +1,6 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False" authoring-id="-1008858415">
+    <Style src="project://database/Assets/UI%20Toolkit/ResolutionButtons.uss?fileID=7433441132597879392&amp;guid=9a6ac3ac09cb8b24592aae4c7df6aee9&amp;type=3#ResolutionButtons"/>
+    <ui:Button name="BtnToggleFullScreen" class="resolution-button" style="background-image: url(&quot;project://database/Assets/Sprites/Buttons/fullscreen.png?fileID=2800000&amp;guid=77627fd83a5d3634bb30c108a994ff39&amp;type=3#fullscreen&quot;);"/>
+    <ui:Button name="BtnShowDropdown" class="resolution-button" style="background-image: url(&quot;project://database/Assets/Sprites/Buttons/unfold_more.png?fileID=2800000&amp;guid=6115bf0dc578de640a06b2a7382987b8&amp;type=3#unfold_more&quot;); rotate: 90deg; background-size: 80% 80%; translate: 0 -20px;"/>
+    <ui:VisualElement name="DdResolutionArea" picking-mode="Ignore" class="resoluition-dropdown" style="translate: -20px -90px; height: auto; width: 200px;"/>
+</ui:UXML>

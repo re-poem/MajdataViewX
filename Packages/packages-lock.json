@@ -7,6 +7,13 @@
       "dependencies": {},
       "hash": "a77a1b4a89824fb6df293099de3060daf2a432c1"
     },
+    "com.fab.uitk-runtime-dropdown": {
+      "version": "https://github.com/fabSchneider/fab.uitk-runtime-dropdown.git#upm",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "1312a5f9ba9a8072bd697b762fac97610f37e123"
+    },
     "com.github-glitchenzo.nugetforunity": {
       "version": "https://github.com/GlitchEnzo/NuGetForUnity.git?path=/src/NuGetForUnity",
       "depth": 0,
