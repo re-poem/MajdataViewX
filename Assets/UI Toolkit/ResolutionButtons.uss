@@ -72,4 +72,6 @@
 .fab-dropdown-menu-item__text {
     font-size: 16px;
     color: rgb(200, 200, 200);
+    /* Player build has no UI Toolkit fallback font (TMP Settings' LiberationSans SDF is missing), so pin the font. */
+    -unity-font-definition: url("project://database/Assets/Fonts/NotoSansCJK-Regular.ttc?fileID=12800000&guid=94316f67c2a7368c88d727ee5e9c3c0a&type=3");
 }
