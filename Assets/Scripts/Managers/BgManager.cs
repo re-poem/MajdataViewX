@@ -53,6 +53,9 @@ namespace MajdataViewX.Managers
         private const int VIDEO_LOAD_TIMEOUT_SECONDS = 15;
         /// <summary>Invalidates pending video loads so a newer background, or none, owns the display.</summary>
         private int _videoLoadVersion;
+        
+        [SerializeField] 
+        private SpriteRenderer bgAreasRenderer = null!;
 
         
         public bool HasCover { get; set; }
@@ -81,6 +84,7 @@ namespace MajdataViewX.Managers
             _videoClock = () => _timeProvider.AudioTime;
 
             ShowCover();
+            bgAreasRenderer.enabled = true;
         }
 
         /// <summary>视频时钟：主线程每帧更新的 AudioTime，解码线程读它不会碰 Unity API。</summary>
@@ -155,6 +159,7 @@ namespace MajdataViewX.Managers
         {
             ++_videoLoadVersion;
             
+            bgAreasRenderer.enabled = false;
             coverRenderer.enabled = true;
             videoRenderer.enabled = false;
 
@@ -206,8 +211,9 @@ namespace MajdataViewX.Managers
                     throw new NotSupportedException($"Background video is not seekable: {path}");
                 }
 
+                // don't show
                 // The first frame exists now, so the video layer can take over from the cover.
-                ShowVideoRenderer();
+                //ShowVideoRenderer();
             }
             catch (Exception e)
             {
@@ -236,6 +242,7 @@ namespace MajdataViewX.Managers
         private void ShowVideoRenderer()
         {
             ApplyVideoFit();
+            bgAreasRenderer.enabled = false;
             coverRenderer.enabled = false;
             videoRenderer.enabled = true;
         }
@@ -367,7 +374,7 @@ namespace MajdataViewX.Managers
             if (_videoPlayer.IsPlaying)
                 _videoPlayer.Pause();
 
-            ShowCover();
+            bgAreasRenderer.enabled = true;
             SetBackgroundMaterial(circledBgMaterial);
 
             if (_songDetail != null)

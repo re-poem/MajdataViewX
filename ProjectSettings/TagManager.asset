@@ -50,8 +50,12 @@ TagManager:
   - name: NoteEffect
     uniqueID: 1692104321
     locked: 0
+  - name: Info
+    uniqueID: 255368877
+    locked: 0
   - name: SongDetail
     uniqueID: 3130955153
     locked: 0
   m_RenderingLayers:
   - Default
+  m_MigratedRenderPipelines: []
