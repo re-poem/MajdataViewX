@@ -302,11 +302,17 @@
         "com.unity.modules.imgui": "1.0.0"
       }
     },
-    "net.majdata.ffmpeg-autogen": {
-      "version": "file:../ThirdParty/FFmpeg.AutoGen/Unity",
+    "net.majdata.majffmpeg": {
+      "version": "https://github.com/re-poem/MajFFmpeg.git#5848080326f595f88aef987e48e41141d911518f",
       "depth": 0,
-      "source": "local",
-      "dependencies": {}
+      "source": "git",
+      "dependencies": {
+        "com.unity.burst": "1.8.29",
+        "com.unity.mathematics": "1.3.3",
+        "com.unity.render-pipelines.core": "17.3.0",
+        "com.unity.modules.androidjni": "1.0.0"
+      },
+      "hash": "5848080326f595f88aef987e48e41141d911518f"
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",

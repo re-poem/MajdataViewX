@@ -106,7 +106,7 @@
 
 - **FFmpeg.AutoGen**
 - **MajSimai** for Simai Diagnostics
-- **MajdataPlay** for FFmpeg VideoPlayer/Recorder
+- **MajFFmpeg** for the FFmpeg VideoPlayer/Recorder UPM package
 
 ### My Repo
 

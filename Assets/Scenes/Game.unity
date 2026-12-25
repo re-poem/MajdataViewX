@@ -2749,6 +2749,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0adfedb26a14acbb5f42813d0996177, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  bgCover: {fileID: 946807016}
+  bgOutsideCover: {fileID: 101662632}
+  canvasButtons: {fileID: 1959634568}
 --- !u!4 &563846123
 Transform:
   m_ObjectHideFlags: 0
@@ -5110,6 +5113,7 @@ MonoBehaviour:
   _preferHardwareDecoding: 1
   _preferNativeTextures: 1
   _requireHardwareDecoding: 0
+  _hardwareFallbackRoute: 0
   _targetRenderer: {fileID: 0}
   _textureProperty: _MainTex
   _targetTexture: {fileID: 0}
@@ -6947,6 +6951,8 @@ MonoBehaviour:
     <Height>k__BackingField: 1080
     <FrameRate>k__BackingField: 60
     <PreferredEncoderType>k__BackingField: 1
+    <RequireHardwareEncoding>k__BackingField: 0
+    <HardwareFallbackRoute>k__BackingField: 0
     <MaximumSoftwareThreads>k__BackingField: 8
     <Format>k__BackingField: 0
     <BitRate>k__BackingField: 8000000

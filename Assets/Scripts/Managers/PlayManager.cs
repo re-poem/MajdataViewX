@@ -32,9 +32,12 @@ namespace MajdataViewX.Managers
         private static string? _currentTitle;
         private static SimaiChart? _chart;
 
-        private SpriteRenderer _bgCover = null!;
-        private SpriteRenderer _bgOutsideCover = null!;
-        private GameObject _canvasButtons = null!;
+        [SerializeField]
+        private SpriteRenderer bgCover = null!;
+        [SerializeField]
+        private SpriteRenderer bgOutsideCover = null!;
+        [SerializeField]
+        private GameObject canvasButtons = null!;
 
         private void Awake()
         {
@@ -44,10 +47,6 @@ namespace MajdataViewX.Managers
         // 这里是游戏内部的东西的启动初始化
         private void Start()
         {
-            _bgCover = GameObject.Find("BgCover").GetComponent<SpriteRenderer>();
-            _bgOutsideCover = GameObject.Find("BgOutsideCover").GetComponent<SpriteRenderer>();
-            _canvasButtons = GameObject.Find("CanvasButtons");
-
             _ = new AudioManager();
             Volatile.Write(ref _audioManagerThreadRunning, 1);
             _audioManagerThread = new Thread(() =>
@@ -165,8 +164,8 @@ namespace MajdataViewX.Managers
             //counter
             _objectCounter.Setting(_setting.ComboStatusType, _setting.UIType);
             //bg
-            _bgCover.color = new Color(0f, 0f, 0f, _setting.BackgroundDim);
-            _bgOutsideCover.color = new Color(0f, 0f, 0f, _setting.BackgroundOutsideDim);
+            bgCover.color = new Color(0f, 0f, 0f, _setting.BackgroundDim);
+            bgOutsideCover.color = new Color(0f, 0f, 0f, _setting.BackgroundOutsideDim);
             _bgManager.FullScreenBg = _setting.ResizeBg;
         }
 
@@ -268,7 +267,7 @@ namespace MajdataViewX.Managers
                         var recordPath = MajEnv.RecordingDirectory;
                         Directory.CreateDirectory(recordPath);
 
-                        _canvasButtons.SetActive(false);
+                        canvasButtons.SetActive(false);
                         _allPerfectManager.enabled = true;
 
                         _bgManager.PlaySongDetail();
@@ -280,7 +279,7 @@ namespace MajdataViewX.Managers
                                 _timeProvider.SetStartTime(startAt, speed, playmode, _setting.OutputFps);
                             }).ContinueWith(() =>
                         {
-                            _canvasButtons.SetActive(true);
+                            canvasButtons.SetActive(true);
                             State = ViewStatus.Loaded;
                         }).Forget();
                         break;
