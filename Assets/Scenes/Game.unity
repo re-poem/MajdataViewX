@@ -5130,7 +5130,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   bgDummy: {fileID: 21300000, guid: 30663c3fa610ab742aa9f7e584136105, type: 3}
-  defaultBg: {fileID: 21300000, guid: 1022a28d1700a0845b5f49fae41d0d78, type: 3}
+  defaultBg: {fileID: 21300000, guid: c0ec6c4aa066e174f984cc08aa5e92e2, type: 3}
   fullscreenBgMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
   circledBgMaterial: {fileID: 2100000, guid: 58b71fdfceaec5b4c9eed8d4fa6fc443, type: 2}
   coverRenderer: {fileID: 1801889304}
