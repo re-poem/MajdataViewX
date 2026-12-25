@@ -4,6 +4,8 @@ using MajdataViewX.Base;
 using MajdataViewX.Types.Input;
 using MajdataViewX.Types.Notes;
 using System;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Mathematics;
@@ -127,7 +129,7 @@ namespace MajdataViewX.Managers
                     }
                     if (req.Effect.HasFlag(EffectType.Firework))
                     {
-                        PlayFireworkEffect(i);
+                        PlayFireworkEffect(i).Forget();
                     }
                 }
 
@@ -292,13 +294,14 @@ namespace MajdataViewX.Managers
             }
         }
 
-        public void PlayFireworkEffect(int pos)
+        public async UniTask PlayFireworkEffect(int pos)
         {
             float2 worldPos;
             if (pos is < 0 or > EFFECT_COUNT) return;
             else if (pos < BUTTON_COUNT) worldPos = MajPos.GetBtnPos(pos);
             else worldPos = MajPos.GetAreaPos((SensorType)(pos - 8));
             _fireworkAnimator.SetTrigger(FireHash);
+            await UniTask.Yield();
             _fireworkEffect.transform.position = new float3(worldPos, 0);
         }
 
