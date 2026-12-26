@@ -1,19 +1,15 @@
 ﻿using System;
 using System.IO;
-using System.Runtime.InteropServices;
 using JetBrains.Annotations;
-using ManagedBass;
 using UnityEngine;
 
 namespace MajdataViewX.Base
 {
-    /// <summary>
-    ///     路径约定与 MajdataEdit-NeoX 一致：<see cref="MajBase" /> 是程序目录（Velopack 的 <c>current</c>，
-    ///     更新时整个替换，只能当只读用），<see cref="MajData" /> 是可写数据目录。
-    ///     Skin / SFX / Record 这类会被用户改动的东西一律落在 <see cref="MajData" />。
-    /// </summary>
     public static class MajEnv
     {
+        /// <summary>包标识，必须与打包脚本的 <c>--packId</c> 一致；Linux 的 XDG 数据目录也拿它当子目录名。</summary>
+        public const string PackId = "MajdataEdit-NeoX";
+
 #if UNITY_EDITOR || UNITY_STANDALONE_WIN || UNITY_STANDALONE_OSX || UNITY_STANDALONE_LINUX
         // Application.dataPath 的上一级就是程序目录：编辑器下是项目根，打包后是 exe 目录（macOS 上是 xxx.app）。
         // 不用 AppDomain.BaseDirectory，Unity 的 Mono 会给空串。
@@ -23,8 +19,25 @@ namespace MajdataViewX.Base
 #endif
 
 #if UNITY_STANDALONE_WIN || UNITY_STANDALONE_OSX || UNITY_STANDALONE_LINUX
-        // Velopack 布局下程序目录是 <root>/current，更新时整个替换；可写数据放 <root>，才不会跟着没了
-        public static readonly string MajData = FindVelopackRoot(MajBase) ?? MajBase;
+        // Velopack 布局下程序目录是 <root>/current，更新时整个替换；可写数据放 <root>，才不会跟着没了。
+        // Linux 的 AppImage 布局里程序目录是挂载点里的 usr/bin（只读），只能放 XDG 数据目录。
+        public static readonly string MajData = ResolveMajData();
+
+        private static string ResolveMajData()
+        {
+#if UNITY_STANDALONE_LINUX && !UNITY_EDITOR
+            // 验证是否以AppImage运行（可以顺带防止EDITOR情况）
+            var appImage = Environment.GetEnvironmentVariable("APPIMAGE");
+            if (!string.IsNullOrEmpty(appImage))
+            {
+                var dataHome = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                if (!string.IsNullOrEmpty(dataHome))
+                    return Path.Combine(dataHome, PackId);
+            }
+#endif
+            return FindVelopackRoot(MajBase) ?? MajBase;
+        }
+
 #else
         public static string MajData => MajBase;
 #endif
