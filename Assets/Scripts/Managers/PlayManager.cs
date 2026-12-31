@@ -270,13 +270,13 @@ namespace MajdataViewX.Managers
                         canvasButtons.SetActive(false);
                         _allPerfectManager.enabled = true;
 
-                        _bgManager.PlaySongDetail();
                         // 文件名直接用曲名，重名时覆盖上一份
                         _screenRecorder.StartRecording(recordPath, _currentTitle,
                             _setting.OutputFps, _setting.ExportQuality,
                             () =>
                             {
                                 _timeProvider.SetStartTime(startAt, speed, playmode, _setting.OutputFps);
+                                _bgManager.PlaySongDetail();
                             }).ContinueWith(() =>
                         {
                             canvasButtons.SetActive(true);
