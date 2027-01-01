@@ -22,7 +22,7 @@
     "com.unity.test-framework": "1.9.0",
     "com.unity.timeline": "6.7.0",
     "com.unity.ugui": "2.7.0",
-    "net.majdata.majffmpeg": "https://github.com/re-poem/MajFFmpeg.git#5848080326f595f88aef987e48e41141d911518f",
+    "net.majdata.majffmpeg": "https://github.com/re-poem/MajFFmpeg.git#c4242a935a20ff33a8a50f9152ece691fa43408d",
     "com.unity.modules.accessibility": "1.0.0",
     "com.unity.modules.adaptiveperformance": "1.0.0",
     "com.unity.modules.ai": "1.0.0",
