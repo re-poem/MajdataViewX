@@ -49,6 +49,7 @@ namespace MajdataViewX.Managers
             touches.Clear();
             touchHolds.Clear();
             plays.Clear();
+            _djAutoNextPlay[0] = 0;
             _djAutoTouchInfosThisTiming.Clear();
             touchGroupTotalCounts.Clear();
             touchGroupJudgedCounts.Clear();
@@ -142,8 +143,6 @@ namespace MajdataViewX.Managers
             loadedSlidePoseArrays.Clear();
 
             plays.Sort(new DJAutoPlayStartTimeComparer());
-            BindSkippableHitsBySwipe();
-            BindPlayPatterns();
         }
 
 
@@ -518,16 +517,14 @@ namespace MajdataViewX.Managers
                             MajPos.RingPos(DJAUTO_BTN_DEFAULT_RADIUS, (int)tap.Key + 1, false),
                             DJAUTO_HAND_RADIUS,
                             tap.Time,
-                            tap.Time + DJAUTO_TAP_RELEASE_TIME_SEC,
-                            false));
+                            tap.Time + DJAUTO_TAP_RELEASE_TIME_SEC));
                         break;
                     case AutoPlayMode.DJAutoSensor:
                         plays.Add(new DJAutoPlayData(
                             MajPos.GetSensorJudgePos(tap.Key),
                             DJAUTO_HAND_RADIUS,
                             tap.Time,
-                            tap.Time + DJAUTO_TAP_RELEASE_TIME_SEC,
-                            false));
+                            tap.Time + DJAUTO_TAP_RELEASE_TIME_SEC));
                         break;
                 }
         }
@@ -567,16 +564,14 @@ namespace MajdataViewX.Managers
                             MajPos.RingPos(DJAUTO_BTN_DEFAULT_RADIUS, (int)hold.Key + 1, false),
                             DJAUTO_HAND_RADIUS,
                             hold.time,
-                            hold.time + hold.LastFor + DJAUTO_HOLD_RELEASE_TIME_SEC,
-                            false));
+                            hold.time + hold.LastFor + DJAUTO_HOLD_RELEASE_TIME_SEC));
                         break;
                     case AutoPlayMode.DJAutoSensor:
                         plays.Add(new DJAutoPlayData(
                             MajPos.GetSensorJudgePos(hold.Key),
                             DJAUTO_HAND_RADIUS,
                             hold.time,
-                            hold.time + hold.LastFor + DJAUTO_HOLD_RELEASE_TIME_SEC,
-                            false));
+                            hold.time + hold.LastFor + DJAUTO_HOLD_RELEASE_TIME_SEC));
                         break;
                 }
         }
@@ -726,7 +721,7 @@ namespace MajdataViewX.Managers
                     NoteHelper.Settings.AutoPlayMode is AutoPlayMode.DJAutoButton or AutoPlayMode.DJAutoSensor &&
                     !slide.isFolded) // 折叠掉的 slide 不判定也不渲染，不用派 play
                 {
-                    // wifi 双手：发射两个 play(side -1/+1)，FindNext 按偏移后中点就近分配，无强制左绑左右绑右
+                    // wifi 双手：发射两个 play(side -1/+1)，由两个 play 各自携带偏移方向
                     plays.Add(new DJAutoPlayData(
                         slides.Length - 1,
                         DJAUTO_WIFI_RADIUS,
@@ -847,8 +842,7 @@ namespace MajdataViewX.Managers
                         slides.Length - 1,
                         DJAUTO_HAND_RADIUS,
                         slide.shootTime,
-                        slide.shootTime + slide.LastFor,
-                        false));
+                        slide.shootTime + slide.LastFor));
                 }
 
 
@@ -948,11 +942,16 @@ namespace MajdataViewX.Managers
 
         public void ResetLoadedPlay(double ignore)
         {
+            float ignoreTime = (float)ignore;
+            int cursor = 0;
             for (int i = 0; i < plays.Length; i++)
             {
                 ref var play = ref plays.ElementRef(i);
-                play.IsHandClaimed = false;
+                bool past = play.StartTime < ignoreTime;
+                play.IsHandClaimed = past;
+                if (past) cursor = i + 1;
             }
+            _djAutoNextPlay[0] = cursor;
         }
 
     }

@@ -23,11 +23,8 @@ namespace MajdataViewX.Managers
 
 
         NativeArray<DJAutoHand> _djAutoHands = new(2, Allocator.Persistent);
-
-        private const int DJAUTO_CURVE_RESOLUTION = 2048;
-        private static NativeArray<float> _djAutoMoveCurve;
-
-        public const int DJAUTO_LOOKAHEAD_COUNT = 8;
+        // plays 已按 StartTime 排序：指向下一个尚未处理的 play，避免每帧从头扫描
+        NativeArray<int> _djAutoNextPlay = new(1, Allocator.Persistent);
 
         // ===== 放手时机 =====
         public const float DJAUTO_TAP_RELEASE_TIME_SEC = 0.022f;
@@ -48,11 +45,6 @@ namespace MajdataViewX.Managers
         /// <summary>所有 DJAuto 手最大半径</summary>
         public const float DJAUTO_HAND_MAX_RADIUS = 1.80f;
 
-        /// <summary>手提前移动到 hit/swipe 的时间（线性插值窗口）</summary>
-        public const float DJAUTO_HAND_PREADVANCE_SEC = 30f * MajCtx.FRAME_LENGTH_SEC;
-        /// <summary>手位移速度上限，超此距离来不及 -> Miss</summary>
-        public const float DJAUTO_HAND_MAX_SPEED = 9.6f / (4f * MajCtx.FRAME_LENGTH_SEC);
-
         // ===== CombineTouchThisTiming 覆盖圆计算系数 =====
         /// <summary>长 touchhold 重算手位的间隔阈值：相邻 endtime gap >= 此值则断开新段、重新算圆。</summary>
         private const float TOUCH_HIT_RESIZE_HAND_THRESHOLD = 10f * MajCtx.FRAME_LENGTH_SEC;
@@ -63,38 +55,9 @@ namespace MajdataViewX.Managers
 
 
 
-        // ===== BindPlayPatterns 硬绑定系数(待实测调参) =====
-        // 扫键绑定
-        /// <summary>hit 到 hit 允许预绑定的最大时间差。</summary>
-        public const float DJAUTO_HIT_HIT_CHAIN_SEC = 6f * MajCtx.FRAME_LENGTH_SEC;
-        /// <summary>hit 到 hit 允许预绑定的最大辐角。</summary>
-        public const float DJAUTO_HIT_HIT_CHAIN_ANG = math.PI2 / 8 + (float)MajGeo.EpsilonRad; // 一个键左右
-        // 拍划绑定
-        /// <summary>hit 结束到 swipe 开始允许预绑定的最大时间差。</summary>
-        public const float DJAUTO_HIT_SWIPE_CHAIN_SEC = 0.01f;
-        /// <summary>hit 位置到 swipe 起点允许预绑定的最大距离。（内屏）</summary>
-        public const float DJAUTO_HIT_SWIPE_CHAIN_DIST = 0.1f;
-        /// <summary>hit 位置到 swipe 起点允许预绑定的最大辐角。（外键）</summary>
-        public const float DJAUTO_HIT_SWIPE_CHAIN_ANG = 0.01f;
-
-        // 一笔画绑定
-        /// <summary>swipe 结束到 swipe 开始允许预绑定的最大时间差。</summary>
-        public const float DJAUTO_SWIPE_SWIPE_CHAIN_SEC = 0.078f;
-        /// <summary>swipe 结束到 swipe 起点允许预绑定的最大距离。</summary>
-        public const float DJAUTO_SWIPE_SWIPE_CHAIN_DIST = 0.05f;
-
-        // ===== FindNext 权重系数(待实测调参) =====
-        /// <summary>位置代价:手到目标入口距离² × 此系数。</summary>
-        private const float DJAUTO_COST_POS = 1f;
-        /// <summary>惯性代价:(play.StartTime - hand.ServeEnd) × 此系数，刚释放的手续接更优。</summary>
-        private const float DJAUTO_COST_TIME = 8f;
-        /// <summary>时间可达硬约束的迟到容差:允许手在 StartTime 之后这么多秒内仍认领。</summary>
-        private const float DJAUTO_REACH_TOL = 0.2222f;
-
-
         /// <summary>
         /// plays 排序键：StartTime 升序，同 StartTime 下 Hit 优先于 Swipe
-        /// （为 FindEarliestTarget 的 hit 优先规则铺路，也让 BindSkippableHitsBySwipe 的窗口上界 break 成立）。
+        /// （供按时间顺序认领时保持稳定顺序）。
         /// </summary>
         private struct DJAutoPlayStartTimeComparer : IComparer<DJAutoPlayData>
         {
@@ -135,8 +98,7 @@ namespace MajdataViewX.Managers
                     pos,
                     DJAUTO_HAND_RADIUS,
                     r.StartTime,
-                    r.EndTime,
-                    true));
+                    r.EndTime));
                 touchInfos.Clear();
                 return;
             }
@@ -309,19 +271,19 @@ namespace MajdataViewX.Managers
             // 四圆扫过：C1->C3 一条轨迹（两端零时长 hit，中间靠连按 On 移动扫过覆盖剩余点）
             if (first.HasC1)
             {
-                plays.Add(new DJAutoPlayData(first.C1, first.R1, startTime, startTime + DJAUTO_TOUCH_RELEASE_TIME_SEC, false));
-                plays.Add(new DJAutoPlayData(second.C1, second.R1, endTime, endTime + DJAUTO_TOUCH_RELEASE_TIME_SEC, false));
+                plays.Add(new DJAutoPlayData(first.C1, first.R1, startTime, startTime + DJAUTO_TOUCH_RELEASE_TIME_SEC));
+                plays.Add(new DJAutoPlayData(second.C1, second.R1, endTime, endTime + DJAUTO_TOUCH_RELEASE_TIME_SEC));
             }
             // C2->C4（有 C4 则扫过，否则 C2 静态）
             if (first.HasC2)
             {
                 if (second.HasC2)
                 {
-                    plays.Add(new DJAutoPlayData(first.C2, first.R2, startTime, startTime + DJAUTO_TOUCH_RELEASE_TIME_SEC, false));
-                    plays.Add(new DJAutoPlayData(second.C2, second.R2, endTime, endTime + DJAUTO_TOUCH_RELEASE_TIME_SEC, false));
+                    plays.Add(new DJAutoPlayData(first.C2, first.R2, startTime, startTime + DJAUTO_TOUCH_RELEASE_TIME_SEC));
+                    plays.Add(new DJAutoPlayData(second.C2, second.R2, endTime, endTime + DJAUTO_TOUCH_RELEASE_TIME_SEC));
                 }
                 else
-                    plays.Add(new DJAutoPlayData(first.C2, first.R2, startTime, endTime, false));
+                    plays.Add(new DJAutoPlayData(first.C2, first.R2, startTime, endTime));
             }
         }
         /// <summary>把最优两圆以统一的 startTime/endTime 写入 infos（0/1/2 个）。</summary>
@@ -329,9 +291,9 @@ namespace MajdataViewX.Managers
         private static void EmitCircles(ref NativeList<DJAutoPlayData> plays, TwoCircleBest best, float startTime, float endTime)
         {
             if (best.HasC1)
-                plays.Add(new DJAutoPlayData(best.C1, best.R1, startTime, endTime, false));
+                plays.Add(new DJAutoPlayData(best.C1, best.R1, startTime, endTime));
             if (best.HasC2)
-                plays.Add(new DJAutoPlayData(best.C2, best.R2, startTime, endTime, false));
+                plays.Add(new DJAutoPlayData(best.C2, best.R2, startTime, endTime));
         }
 
 
@@ -602,240 +564,17 @@ namespace MajdataViewX.Managers
 
 
 
-        #region BindSkippableHitsBySwipe
-
-        /// <summary>target 到 swipe 路径采样点的最近顶点（arrows 间隔短，免段内投影）：返回最近距离与 swipe 手到达该点的时刻。</summary>
-        [BurstCompile]
-        private static unsafe void SwipePathNearest(in DJAutoPlayData play, float2 target,
-            out float nearestDist, out float nearestTime)
-        {
-            var arrows = play.BindSlide->slideArrows;
-            var count = play.BindSlide->slideArrowsCount;
-            var startTime = play.StartTime;
-            var endTime = play.EndTime;
-
-            nearestDist = float.MaxValue;
-            nearestTime = startTime;
-            if (count <= 1 || arrows == null) return;
-            float totalL = arrows[count - 1].L;
-            float duration = endTime - startTime;
-            float bestL = 0f;
-            for (int k = 0; k < count; k++)
-            {
-                var p = arrows[k];
-                // 0.3f的神秘常数是取自最小判定区E的半径的再一半，
-                // 因为实际上不需要完全摸到那个区的中点
-                // 这里用不上ComputeSwipePosAt，没必要那么精细
-                var d = math.distance(new float2(p.X, p.Y), target) - 0.3f;
-                if (d < nearestDist)
-                {
-                    nearestDist = d;
-                    bestL = p.L;
-                }
-            }
-            nearestTime = totalL > 0f ? startTime + (bestL / totalL) * duration : startTime;
-        }
-
-        private static unsafe void InsideWifi(in DJAutoPlayData play, float2 target,
-            out float nearestDist, out float nearestTime)
-        {
-            nearestDist = DJAUTO_WIFI_RADIUS;
-            var arrows = play.BindSlide->slideArrows;
-            var count = play.BindSlide->slideArrowsCount;
-            var startPos = new float2(arrows[0].X, arrows[0].Y);
-            var midEndPos = new float2(arrows[count - 1].X, arrows[count - 1].Y);
-            var offset = midEndPos - startPos;
-            var rad = math.radians(22.5f);
-            var cos = math.cos(rad);
-            var sin = math.sin(rad);
-            var cwEndPos = startPos + new float2(
-                offset.x * cos - -offset.y * sin,
-                -offset.x * sin + offset.y * cos);
-            var ccwEndPos = startPos + new float2(
-                offset.x * cos - offset.y * sin,
-                offset.x * sin + offset.y * cos);
-            var c1 = mathx.cross(cwEndPos - startPos, target - startPos);
-            var c2 = mathx.cross(ccwEndPos - startPos, target - startPos);
-            if (c1 > 0 && c2 < 0)
-            {
-                nearestTime = play.StartTime + math.dot(target - startPos, midEndPos - startPos) / 9.6f / 9.6f * (play.EndTime - play.StartTime);
-            }
-            else
-            {
-                nearestTime = float.MaxValue;
-            }
-        }
-
-
-        /// <summary>
-        /// 标记可被 swipe 顺带覆盖的 hit：swipe 路径经过 hit 附近，且手到达最近点时 hit 仍在触发窗口内，
-        /// 则运行时跳过绑定 hit
-        /// </summary>
-        [BurstCompile]
-        private unsafe void BindSkippableHitsBySwipe()
-        {
-            for (int i = 0; i < plays.Length; i++)
-            {
-                ref var hit = ref plays.ElementRef(i);
-                if (hit.Type is not DJAutoPlayType.Hit) continue;
-                if (!hit.IsAllowSkipBySwipe) continue;  // 不允许被 swipe 顺带覆盖（tap/hold）
-                var bestReq = float.MaxValue;
-                var bestSwipe = -1;
-                //只有touch是允许跳过的，先这样写死
-                var perfectStart = hit.StartTime - NoteHelper.TOUCH_JUDGE_SEG_1ST_PERFECT_MSEC / 1000;
-                var perfectEnd = hit.StartTime + NoteHelper.TOUCH_JUDGE_SEG_3RD_PERFECT_MSEC / 1000;
-                for (int j = 0; j < plays.Length; j++)
-                {
-                    ref var swipe = ref plays.ElementRef(j);
-                    // plays 已按 StartTime 升序：超过 perfect 窗口上界后，后面的只会更晚，不可能相交
-                    if (swipe.StartTime > perfectEnd) break;
-                    if (swipe.Type is not DJAutoPlayType.Swipe) continue;
-                    var arrows = swipe.BindSlide->slideArrows;
-                    var count = swipe.BindSlide->slideArrowsCount;
-                    if (count <= 0 || arrows == null) continue;
-                    // 廉价时间筛选下界：swipe 整段已早于窗口（EndTime 非单调，只能 continue 不能 break）
-                    if (swipe.EndTime < perfectStart) continue;
-                    float dist, time;
-                    if (!swipe.IsWifi)
-                    {
-                        // 路径上离 hit 最近的点：swipe 手经过该点时若 hit 仍在 perfect 区间内，即可顺带覆盖
-                        SwipePathNearest(swipe, hit.Pos, out dist, out time);
-                    }
-                    else
-                    {
-                        InsideWifi(swipe, hit.Pos, out dist, out time);
-                    }
-                    if (time < perfectStart || time > perfectEnd) continue;  // 到达时 touch 已经不在 perfect 区间了
-                    if (math.all(hit.Pos == 0f) &&
-                        dist <= MajGeo.GroupBRadius &&
-                        !swipe.IsWifi) // 非wifi，差一点可以蹭到C区touch的情况
-                    {
-                        hit.IsAssigned = true;
-                        swipe.SkipCTime = time;
-                        swipe.Radius += 0.2f;
-                        break;
-                    }
-                    if (dist > DJAUTO_HAND_MAX_RADIUS) continue;  // 扩到最大半径也够不着
-                    if (dist < bestReq)
-                    {
-                        bestReq = dist;
-                        bestSwipe = j;
-                    }
-                }
-                if (bestSwipe >= 0)
-                {
-                    hit.IsAssigned = true;
-                    ref var swipe = ref plays.ElementRef(bestSwipe);
-                    swipe.Radius = math.max(swipe.Radius, bestReq);
-                }
-            }
-        }
-
-        #endregion
-
-
-        #region BindPlayPatterns
-
-        private void BindPlayPatterns()
-        {
-            for (var i = 0; i < plays.Length; i++)
-            {
-                ref var play = ref plays.ElementRef(i);
-                if (play.Type is DJAutoPlayType.NoneOrFinished) continue;
-
-                for (ushort j = 1; j <= 8; j++)
-                {
-                    if (i + j >= plays.Length) break;
-                    ref var play2 = ref plays.ElementRef(i + j);
-
-                    // 扫键绑定：hit跟随最近的（辐角为一个键左右）的hit，前hit经过排序一定在后hit前面，不考虑间隔超多plays的情况
-                    if (play.Type is DJAutoPlayType.Hit &&
-                        play2.Type is DJAutoPlayType.Hit)
-                    {
-                        var delta = math.abs(play.StartTime - play2.StartTime);
-                        if (
-                        delta is > 0.01f and < DJAUTO_HIT_HIT_CHAIN_SEC &&
-                        math.abs(math.abs(math.atan2(
-                            mathx.cross(play.Pos, play2.Pos),
-                            math.dot(play.Pos, play2.Pos))) - DJAUTO_HIT_HIT_CHAIN_ANG) < 0.1f)
-                        {
-                            // hit 不按满 0.022 直接转
-                            play.EndTime = play.StartTime;
-                            play.BindPlayOffset = j;
-                            // 进来时时间要接近正解
-                            play2.StartTime += delta / 2;
-                            play2.IsAssigned = true;
-                            break;
-                        }
-                    }
-
-
-                    // 拍划绑定：swipe跟随最近的hit，hit经过排序一定在swipe前面
-                    if (play.Type is DJAutoPlayType.Hit &&
-                        play2.Type is DJAutoPlayType.Swipe)
-                    {
-                        if ( // 内屏
-                        math.abs(play.StartTime - play2.StartTime) < DJAUTO_HIT_SWIPE_CHAIN_SEC &&
-                        math.distancesq(play.Pos, play2.GetEntryPos()) < math.pow(DJAUTO_HIT_SWIPE_CHAIN_DIST, 2)) //相对宽松，适配大touch hit
-                        {
-                            // hit 不按满 0.022 直接转
-                            play.EndTime = play.StartTime;
-                            play.BindPlayOffset = j;
-                            play2.IsAssigned = true;
-                            break;
-                        }
-                        else if ( // 外键
-                        math.lengthsq(play.Pos) > math.pow(MajGeo.MainRadius, 2f) &&
-                        math.abs(play.StartTime - play2.StartTime) < DJAUTO_HIT_SWIPE_CHAIN_SEC &&
-                        math.abs(math.atan2(
-                            mathx.cross(play.Pos, play2.Pos),
-                            math.dot(play.Pos, play2.Pos))) < DJAUTO_HIT_SWIPE_CHAIN_ANG)
-                        {
-                            // hit 不按满 0.022 直接转
-                            play.EndTime = play.StartTime;
-                            play.BindPlayOffset = j;
-                            play2.IsAssigned = true;
-                            break;
-                        }
-                    }
-
-                    // 一笔画绑定：swipe跟随最近结束的swipe，前swipe经过排序一定在后swipe前面，不考虑间隔超多plays的情况
-                    if (play.Type is DJAutoPlayType.Swipe && !play.IsWifi &&
-                        play2.Type is DJAutoPlayType.Swipe &&
-                        math.abs(play.EndTime - play2.StartTime) < DJAUTO_SWIPE_SWIPE_CHAIN_SEC &&
-                        math.distancesq(play.GetEndPos(), play2.GetEntryPos()) < math.pow(DJAUTO_SWIPE_SWIPE_CHAIN_DIST, 2))
-                    {
-                        play.BindPlayOffset = j;
-                        play2.IsAssigned = true;
-                        break;
-                    }
-                }
-            }
-        }
-
-        #endregion
-
-
-        internal enum DJAutoHandState { Off, On, Moving, OnMovingToBoundNext }
+        internal enum DJAutoHandState { Off, On }
         [BurstCompile]
         internal struct DJAutoHand
         {
             public float2 Pos;
             public readonly float Radius => Current.Radius;
             public DJAutoHandState State;
-
-            public int CurrentIdx;               // 当前目标的 play 的索引，供释放用，实际调用Current更快
-            public DJAutoPlayData Current;       // 当前目标的 play
-
-            public float MoveStart;
-            public float MoveEnd;
-            public float2 MoveFrom;
-            public float2 MoveTo;
-
-            public float ServeEnd;
+            public DJAutoPlayData Current;       // 当前正在执行的 play
         }
 
-        /// <summary>重置双手到初始位（半径 2.4 = 主圆一半，平行 x 轴直径两端），状态 Off，CurIdx=-1 无目标，FreeTime=-inf 确保初始可达。</summary>
+        /// <summary>重置双手到初始位（半径 2.4 = 主圆一半，平行 x 轴直径两端），空闲无目标。</summary>
         private void ResetDJAutoHands()
         {
             _djAutoHands[0] = new DJAutoHand { Pos = new float2(-2.4f, 0f), Current = default };
@@ -845,172 +584,86 @@ namespace MajdataViewX.Managers
         [BurstCompile]
         private unsafe struct PlayUpdateJob : IJob
         {
-            public NativeArray<float> _djAutoMoveCurve;
-            private float DJAutoMoveEvaluate(float t)
-            {
-                if (t < 0) return 0f; else if (t > 1) return 1f;
-                return _djAutoMoveCurve[(int)(t * (DJAUTO_CURVE_RESOLUTION - 1))];
-            }
-
             public NativeArray<DJAutoPlayData> plays;
             public NativeArray<DJAutoHand> hands;          // [0]=left [1]=right
+            public NativeArray<int> nextPlay;
 
             public void Execute()
             {
                 var time = TimeData.NoteTime;
-                // 先各自更新状态，再统一按权重分配尚未占用的 data。
-                UpdateHandState(0, time);
-                UpdateHandState(1, time);
-                FindNext(time);
+                UpdateHand(0, time);
+                UpdateHand(1, time);
+                AssignDuePlays(time);
 
                 RenderAndTrigger(0);
                 RenderAndTrigger(1);
             }
 
-            /// <summary>只推进单手已锁目标的状态，不做目标分配。返回值表示本帧刚从 On 释放，可在统一分配时保持连按。</summary>
-            private void UpdateHandState(int handIdx, float time)
+            /// <summary>推进单手当前 play 的位置，到点放手后清空。</summary>
+            private void UpdateHand(int handIdx, float time)
             {
                 if (hands[handIdx].Current.Type is DJAutoPlayType.NoneOrFinished) return;
 
                 ref var hand = ref hands.ElementRef(handIdx);
-                switch (hand.State)
+                if (hand.Current.IsReleased(time))
                 {
-                    case DJAutoHandState.On:
-                        {
-                            hand.Pos = hand.Current.GetCurPos(time);
-                            var released = hand.Current.IsReleased(time);
-                            if (released)
-                            {
-                                if (hand.Current.BindPlayOffset != 0)
-                                {
-                                    hand.CurrentIdx += hand.Current.BindPlayOffset;
-                                    var next = plays[hand.CurrentIdx];
-                                    hand.Current = next;
-                                    hand.ServeEnd = next.EndTime;
-
-                                    hand.MoveFrom = hand.Pos;
-                                    hand.MoveTo = hand.Current.GetEntryPos();
-                                    hand.MoveStart = time;
-                                    hand.MoveEnd = hand.Current.StartTime;
-                                    hand.State = DJAutoHandState.OnMovingToBoundNext;
-
-                                    break;
-                                }
-                                hand.State = DJAutoHandState.Off;
-                                hand.Current = default;
-                            }
-                            break;
-                        }
-                    case DJAutoHandState.OnMovingToBoundNext:
-                        {
-                            var t = math.saturate((time - hand.MoveStart) / math.max(hand.MoveEnd - hand.MoveStart, 1e-5f));
-                            var pos1 = hand.Pos;
-                            var pos2 = hand.Pos = math.lerp(hand.MoveFrom, hand.MoveTo, t);
-                            if (time >= hand.Current.StartTime)
-                            {
-                                hand.State = DJAutoHandState.On;
-                                hand.Pos = hand.Current.GetEntryPos();
-                            }
-                            break;
-                        }
-                    case DJAutoHandState.Off:
-                        {
-                            var startTime = hand.Current.StartTime;
-                            var moveStart = math.max(hand.ServeEnd, startTime - DJAUTO_HAND_PREADVANCE_SEC);
-                            if (time >= moveStart)
-                            {
-                                hand.State = DJAutoHandState.Moving;
-                                hand.MoveFrom = hand.Pos;
-                                hand.MoveTo = hand.Current.GetEntryPos();
-                                hand.MoveStart = moveStart;
-                                hand.MoveEnd = startTime;
-                            }
-                            break;
-                        }
-                    case DJAutoHandState.Moving:
-                        {
-                            var t = math.saturate((time - hand.MoveStart) / math.max(hand.MoveEnd - hand.MoveStart, 1e-5f));
-                            var pos1 = hand.Pos;
-                            var pos2 = hand.Pos = math.lerp(hand.MoveFrom, hand.MoveTo, DJAutoMoveEvaluate(t));
-                            if (time >= hand.Current.StartTime)
-                            {
-                                hand.State = DJAutoHandState.On;
-                                hand.Pos = hand.Current.GetEntryPos();
-                                hand.ServeEnd = hand.Current.EndTime;
-                            }
-                            break;
-                        }
+                    hand.State = DJAutoHandState.Off;
+                    hand.Current = default;
+                    return;
                 }
+                hand.Pos = hand.Current.GetCurPos(time);
             }
 
-            /// <summary>统一分配空闲手：遍历 plays 找最早"有空闲手可达"的候选，选 cost 最小手认领并标 IsHandClaimed；最多两轮(双手)。</summary>
-            private void FindNext(float time)
+            /// <summary>按 StartTime 顺序认领到点的 play：有空闲手就执行，双手都忙则该 play 直接跳过（简单两手限制）。</summary>
+            private void AssignDuePlays(float time)
             {
-                for (int round = 0; round < 2; round++)
+                int cursor = nextPlay[0];
+                while (cursor < plays.Length)
                 {
-                    int bestPlayIdx = -1;
-                    int bestHand = -1;
-                    float bestCost = float.MaxValue;
+                    ref var p = ref plays.ElementRef(cursor);
+                    if (p.StartTime > time) break;
 
-                    for (int i = 0; i < plays.Length; i++)
+                    int idx = cursor;
+                    cursor++;
+
+                    if (p.Type is DJAutoPlayType.NoneOrFinished) continue;
+                    if (p.IsHandClaimed) continue;
+
+                    p.IsHandClaimed = true;
+                    plays[idx] = p;
+
+                    if (time > p.EndTime) continue;  // 已经过了可执行时间
+
+                    int freeHand = -1;
+                    for (int h = 0; h < 2; h++)
                     {
-                        var p = plays[i];
-                        if (p.Type is DJAutoPlayType.NoneOrFinished) continue;
-                        if (p.IsHandClaimed || p.IsAssigned) continue; // 已被手认领，或被算法分配(绑定后继/蹭掉)，跳过
-                        if (time > p.EndTime + DJAUTO_REACH_TOL) continue;
-
-                        bool anyReachable = false;
-                        for (int h = 0; h < 2; h++)
+                        if (hands[h].Current.Type is DJAutoPlayType.NoneOrFinished)
                         {
-                            if (hands[h].Current.Type is not DJAutoPlayType.NoneOrFinished) continue;  // 忙
-                            var cost = ComputeHandCost(hands[h], p, time);
-                            if (cost >= float.MaxValue) continue;  // 来不及
-                            anyReachable = true;
-                            if (cost < bestCost)
-                            {
-                                bestCost = cost;
-                                bestHand = h;
-                                bestPlayIdx = i;
-                            }
+                            freeHand = h;
+                            break;
                         }
-                        if (anyReachable) break;  // 最早可达候选已定，不看更晚的
                     }
+                    if (freeHand < 0) continue;  // 两只手都占着，简单两手限制下直接跳过
 
-                    if (bestPlayIdx < 0) return;  // 无可分配
-
-                    ClaimPlay(bestHand, bestPlayIdx);
+                    ClaimPlay(freeHand, idx, time);
                 }
+                nextPlay[0] = cursor;
             }
 
-            /// <summary>空闲手认领候选：记录 idx/Current 并标 IsHandClaimed 占用。Current 副本保留原 Type 供执行。</summary>
-            private void ClaimPlay(int handIdx, int playIdx)
+            /// <summary>空闲手认领 play 并立即进入执行态。</summary>
+            private void ClaimPlay(int handIdx, int playIdx, float time)
             {
                 ref var hand = ref hands.ElementRef(handIdx);
-                hand.CurrentIdx = playIdx;
                 hand.Current = plays[playIdx];
-                ref var p = ref plays.ElementRef(playIdx);
-                p.IsHandClaimed = true;
-                plays[playIdx] = p;
+                hand.State = DJAutoHandState.On;
+                hand.Pos = hand.Current.GetCurPos(time);
             }
 
-            /// <summary>空闲手认领候选 p 的 cost(越小越优)：位置就近 + 惯性(刚释放优先) + 交叉惩罚 + 绕角惩罚；硬约束为时间可达。</summary>
-            private readonly float ComputeHandCost(DJAutoHand hand, DJAutoPlayData p, float time)
-            {
-                //var entryDistSq = math.distancesq(hand.Pos, p.GetEntryPos());
-                //float reachWindow = (p.StartTime + DJAUTO_REACH_TOL - time) * DJAUTO_HAND_MAX_SPEED;
-                //if (reachWindow < 0f || entryDistSq > reachWindow * reachWindow) return float.MaxValue;
-
-                float cost = 0f;
-                cost += DJAUTO_COST_POS * math.distancesq(hand.Pos, p.GetAssignPos());
-                cost += DJAUTO_COST_TIME * (p.StartTime - time);
-                return cost;
-            }
-
-            /// <summary>渲染 + 触发：On 按当前 data 位置触发 sensor/按键并红手渲染，否则灰手。handSide 用于 wifi L/R 派生。</summary>
+            /// <summary>渲染 + 触发：On 按当前 data 位置触发 sensor/按键并红手渲染，否则灰手。</summary>
             private void RenderAndTrigger(int handIdx)
             {
                 var hand = hands[handIdx];
-                if (hand.State is DJAutoHandState.On or DJAutoHandState.OnMovingToBoundNext)
+                if (hand.State is DJAutoHandState.On)
                 {
                     InputData.HandleWorldPosInput(hand.Pos, hand.Radius);
                 }
@@ -1020,7 +673,7 @@ namespace MajdataViewX.Managers
                 }
             }
 
-            /// <summary>Off/Moving 渲染灰色手圆（不触发 sensor）。</summary>
+            /// <summary>Off 渲染灰色手圆（不触发 sensor）。</summary>
             private static void RenderHandOff(float2 pos)
             {
                 if (!InputData.ShowHand) return;

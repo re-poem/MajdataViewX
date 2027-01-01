@@ -6960,7 +6960,7 @@ MonoBehaviour:
     <RateControlMode>k__BackingField: 1
   _bufferedFrameLimit: 6
   _readbackOrientation: 0
-  _captureClock: 0
+  _captureClock: 1
   _preferGpuColorConversion: 1
 --- !u!1 &1496337396
 GameObject:

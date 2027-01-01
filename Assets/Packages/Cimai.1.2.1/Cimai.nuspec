@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2012/06/nuspec.xsd">
+  <metadata>
+    <id>Cimai</id>
+    <version>1.2.1</version>
+    <title>Cimai</title>
+    <authors>RE_Poem</authors>
+    <projectUrl>https://github.com/re-poem/cimai</projectUrl>
+    <description>Fast and lightweight Simai chart parser written in pure C.</description>
+    <repository type="git" commit="833fb4112c4e293255d06961a53c7ab46c5bd584" />
+    <dependencies>
+      <group targetFramework="net10.0" />
+      <group targetFramework="net9.0" />
+      <group targetFramework=".NETStandard2.1" />
+    </dependencies>
+  </metadata>
+</package>

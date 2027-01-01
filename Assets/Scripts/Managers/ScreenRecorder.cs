@@ -75,14 +75,20 @@ namespace MajdataViewX.Managers
         public async UniTask StartRecording(string outputDirectory, [CanBeNull] string fileName,
             int fps, ExportQuality quality, [CanBeNull] Action onStart = null)
         {
+            var previousVSyncCount = QualitySettings.vSyncCount;
+            var previousTargetFrameRate = Application.targetFrameRate;
             QualitySettings.vSyncCount = 0;
+            // 导出没有实时约束：解除引擎的帧率上限，让渲染能跑多快就跑多快，
+            // 画面推进与视频帧号都由渲染帧驱动（见 Time.captureFramerate 与 RenderFrame 时钟）。
+            Application.targetFrameRate = -1;
             try
             {
                 await CaptureScreen(outputDirectory, fileName, fps, quality, onStart);
             }
             finally
             {
-                QualitySettings.vSyncCount = 1;
+                QualitySettings.vSyncCount = previousVSyncCount;
+                Application.targetFrameRate = previousTargetFrameRate;
             }
         }
 
@@ -127,6 +133,18 @@ namespace MajdataViewX.Managers
             var audioStarted = false;
             var capturerStopped = false;
             var outputSucceeded = false;
+            // 导出期间循环收到的渲染帧数，用于和 capturer 实际收下的帧数对照：
+            // RenderFrame 时钟下两者应当一致（差额只有缓冲区溢出丢掉的帧），
+            // 若 capturer 收下的远少于渲染帧数，说明时间戳改按墙钟采集，导出就会退化成实时速率。
+            var renderedFrames = 0L;
+            var exportClock = new System.Diagnostics.Stopwatch();
+            var exportSummaryLogged = false;
+
+            // 采集时钟按渲染帧计数：导出期间引擎自由渲染，每渲染一帧就取下一个帧号写入，
+            // 视频时间轴与渲染速度彻底脱钩。场景里序列化的是 WallClock（按墙钟取帧，
+            // 渲染快的地方视频就快、渲染慢的地方就慢），所以每次录制都重新钉死，不依赖 Start() 的时机。
+            _capturer.CaptureClock = CameraCaptureClock.RenderFrame;
+            _capturer.BufferedFrameLimit = BUFFERED_FRAMES_MAX;
 
             _capturer.Options = CreateOptions(width, height, fps, quality);
 
@@ -164,9 +182,13 @@ namespace MajdataViewX.Managers
                     throw new InvalidOperationException("Recording started without its audio buffer.");
                 }
 
+                exportClock.Restart();
+                LogExportStart(width, height, fps, quality);
+
                 while (IsRecording)
                 {
                     await UniTask.WaitForEndOfFrame(this);
+                    renderedFrames++;
                     // 录制暂停时视频时钟冻结，计时与音频一起停住，避免音画越走越偏。
                     if (_capturer.IsPaused)
                     {
@@ -182,6 +204,9 @@ namespace MajdataViewX.Managers
                 MixCapturedFrames();
                 _audioManager.EndRecordingAudio((float)recordingElapsedTime);
                 capturerStopped = true;
+                exportClock.Stop();
+                LogExportSummary(renderedFrames, exportClock.Elapsed.TotalSeconds);
+                exportSummaryLogged = true;
                 outputSucceeded = await MuxRecordingAudio(tempVideoPath, finalPath);
             }
             catch (Exception e)
@@ -196,6 +221,13 @@ namespace MajdataViewX.Managers
                 if (!capturerStopped)
                 {
                     await StopCapturerQuietlyAsync();
+                }
+
+                // 异常路径也要留下实际渲染帧率，否则中途失败时没有数据可判断是否被实时节流。
+                if (!exportSummaryLogged && exportClock.IsRunning)
+                {
+                    exportClock.Stop();
+                    LogExportSummary(renderedFrames, exportClock.Elapsed.TotalSeconds);
                 }
 
                 _audioManager.ReleaseRecordingAudio();
@@ -218,6 +250,31 @@ namespace MajdataViewX.Managers
                     OpenFileLocation(finalPath);
                 }
             }
+        }
+
+        /// <summary>记录导出开始时的引擎帧率与时间设置，方便对照各平台的节流行为。</summary>
+        /// <param name="width">输出宽度。</param>
+        /// <param name="height">输出高度。</param>
+        /// <param name="fps">输出帧率。</param>
+        /// <param name="quality">导出质量等级。</param>
+        private void LogExportStart(int width, int height, int fps, ExportQuality quality)
+        {
+            Debug.Log($"[ScreenRecorder] 导出开始：{width}x{height}@{fps}fps，质量 {quality}；"
+                + $"capturer 时钟 {_capturer.CaptureClock}，缓冲上限 {_capturer.BufferedFrameLimit}；"
+                + $"vSyncCount {QualitySettings.vSyncCount}，targetFrameRate {Application.targetFrameRate}，"
+                + $"captureFramerate {Time.captureFramerate}，timeScale {Time.timeScale}。");
+        }
+
+        /// <summary>记录导出结束时的实际渲染帧率与丢帧统计，用来判断导出是否退化成实时采集。</summary>
+        /// <param name="renderedFrames">录制期间循环收到的渲染帧数。</param>
+        /// <param name="elapsedSeconds">从开始采集到停止采集的墙钟秒数。</param>
+        private void LogExportSummary(long renderedFrames, double elapsedSeconds)
+        {
+            var renderedFps = elapsedSeconds > 0 ? renderedFrames / elapsedSeconds : 0;
+            Debug.Log($"[ScreenRecorder] 导出结束：{elapsedSeconds:F2}s 渲染 {renderedFrames} 帧（{renderedFps:F1} fps），"
+                + $"capturer 收下 {_capturer.CapturedFrames} 帧、编码 {_capturer.EncodedFrames} 帧；"
+                + $"丢帧 {_capturer.DroppedFrames}（无渲染帧周期 {_capturer.SourceGapFrames}，缓冲溢出 {_capturer.BufferOverflowFrames}）；"
+                + $"编码器 {_capturer.EncoderName}/{_capturer.EncoderType}，GPU 转 NV12 {_capturer.UsesGpuColorConversion}。");
         }
 
         /// <summary>把录好的音频混入已收尾的视频，失败时保留纯视频。</summary>

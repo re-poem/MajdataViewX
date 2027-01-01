@@ -37,9 +37,6 @@ namespace MajdataViewX.Managers
 
         NativeList<DJAutoPlayData> plays = new(2048, Allocator.Persistent);
 
-        [SerializeField]
-        AnimationCurve DJAutoMoveCurve;
-
         NativeList<int> touchGroupTotalCounts = new(256, Allocator.Persistent);
         NativeList<int> touchGroupJudgedCounts = new(256, Allocator.Persistent);
 
@@ -113,15 +110,8 @@ namespace MajdataViewX.Managers
             SetupMaterial(_matNotes);
             SetupMaterial(_matMask);
 
-            _djAutoMoveCurve = new(DJAUTO_CURVE_RESOLUTION, Allocator.Persistent);
-            for (var i = 0; i < DJAUTO_CURVE_RESOLUTION; i++)
-            {
-                var t = i / (float)(DJAUTO_CURVE_RESOLUTION - 1);
-                _djAutoMoveCurve[i] = DJAutoMoveCurve.Evaluate(t);
-            }
-
-            // 字段初始化器只给全零(DJAutoHand)，首播前显式重置为正确的空闲初始态(CurIdx=-1)，
-            // 否则全零的 CurIdx=0 会让两手都误跟踪 hits[0]。
+            // 字段初始化器只给全零(DJAutoHand)，首播前显式重置为正确的空闲初始态，
+            // 否则默认 Current 会看起来像有目标。
             ResetDJAutoHands();
         }
 
@@ -248,9 +238,9 @@ namespace MajdataViewX.Managers
                 {
                     h = new PlayUpdateJob
                     {
-                        _djAutoMoveCurve = _djAutoMoveCurve,
                         plays = plays.AsArray(),
                         hands = _djAutoHands,
+                        nextPlay = _djAutoNextPlay,
                     }.Schedule(h);
                 }
 
@@ -418,8 +408,8 @@ namespace MajdataViewX.Managers
             if (touchHolds.IsCreated) touchHolds.Dispose();
             if (plays.IsCreated) plays.Dispose();
             if (_djAutoHands.IsCreated) _djAutoHands.Dispose();
+            if (_djAutoNextPlay.IsCreated) _djAutoNextPlay.Dispose();
             if (_djAutoTouchInfosThisTiming.IsCreated) _djAutoTouchInfosThisTiming.Dispose();
-            if (_djAutoMoveCurve.IsCreated) _djAutoMoveCurve.Dispose();
             if (_touchComboCache.IsCreated) _touchComboCache.Dispose();
 
             if (touchGroupTotalCounts.IsCreated) touchGroupTotalCounts.Dispose();
