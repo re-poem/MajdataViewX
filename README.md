@@ -96,22 +96,26 @@
 - **Hanabi Effect** from **青山散人**
 - **Slide Generating / SlideCode Support** from **[Minepig](https://github.com/Minepig)**
 
-### Special Thanks
+### References
 
 - **Simai** developed by **[Celeca](https://twitter.com/formiku39854)**
-- **MaiMuriDX** developed by **[Minepig](https://github.com/Minepig)**
-- **MajdataMine** developed by **[RevoBleug](https://github.com/RevoBleug)**
+- **[MaiMuriDX](https://github.com/Minepig/MaiMuriDX)** developed by **[Minepig](https://github.com/Minepig)**
+- **[MajdataMine(now MajdataSE)](https://github.com/RevoBleug/Majdata_SimaiExtended_View)** developed by **[RevoBleug](https://github.com/RevoBleug)**
 
 ### /BaiXie! TeamMajdata
 
-- **FFmpeg.AutoGen**
-- **MajSimai** for Simai Diagnostics
-- **MajFFmpeg** for the FFmpeg VideoPlayer/Recorder UPM package
+- **[FFmpeg.AutoGen](https://github.com/TeamMajdata/FFmpeg.AutoGen)**
+- **[MajSimai](https://github.com/TeamMajdata/MajSimai)** for Simai Diagnostics
+- **[MajFFmpeg](https://github.com/TeamMajdata/MajFFmpeg)** for the FFmpeg VideoPlayer/Recorder UPM package
+
+### Special Thanks
+
+- **[AWMC TEAM](https://awmc.cc/)** for AI API credits support
 
 ### My Repo
 
-- **cimai** Fast and lightweight Simai chart parser written in pure C.
-- **EasyShm** A C# named shared memory library built on MemoryMappedFile (Windows) and libc (macOS and Linux).
+- **[cimai](https://github.com/re-poem/cimai)** Fast and lightweight Simai chart parser written in pure C.
+- **[EasyShm](https://github.com/re-poem/EasyShm)** A C# named shared memory library built on MemoryMappedFile (Windows) and libc (macOS and Linux).
 
 <br/>
 <br/>
